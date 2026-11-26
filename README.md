@@ -6,6 +6,8 @@
 [![GitHub Issues](https://img.shields.io/github/issues/dsyx/vscode-file-statbar?style=flat-square)](https://github.com/dsyx/vscode-file-statbar/issues)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
+**English** | [简体中文](README.zh-CN.md)
+
 A lightweight VS Code extension: File stats at a glance in your status bar.
 
 ![File StatBar Preview](images/preview.png)
