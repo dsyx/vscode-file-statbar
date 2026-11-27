@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+	<title>File StatBar</title>
+	<defs>
+		<pattern id="fold-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+			<line x1="0" y1="0" x2="0" y2="8" stroke="#007acc" stroke-width="2.2" opacity="0.35" />
+		</pattern>
+	</defs>
+	<path d="M36 22 C74 20, 108 23, 136 21 L182 67 C183 104, 181 140, 182 174 C132 176, 84 174, 36 175 C34 124, 37 72, 36 22 Z" fill="#ffffff" />
+	<path d="M136 21 L135 68 L182 67 Z" fill="#f3f3f3" />
+	<path d="M136 21 L135 68 L182 67 Z" fill="url(#fold-hatch)" />
+	<path d="M58 72 C76 70.5, 96 73, 114 71.5" fill="none" stroke="#0451a5" stroke-width="7.5" stroke-linecap="round" />
+	<path d="M58 98 C74 97, 88 99, 100 98" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round" />
+	<path d="M58 124 C72 125, 84 123, 96 124" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round" />
+	<path d="M36 22 C74 20, 108 23, 136 21 L182 67 C183 104, 181 140, 182 174 C132 176, 84 174, 36 175 C34 124, 37 72, 36 22 Z" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+	<path d="M136 21 C137 38, 135 54, 136 68 C152 67, 168 68, 182 67" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+	<path d="M18 172 C92 169, 166 173, 238 171 C240 190, 238 210, 239 229 C164 231, 90 228, 18 230 C16 210, 19 190, 18 172 Z" fill="#007acc" />
+	<path d="M40 201 C58 199.5, 78 202, 94 201" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" />
+	<path d="M111 186 C110.5 195, 111.5 205, 111 214" fill="none" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
+	<path d="M128 201 C140 202, 152 200, 162 201" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" />
+	<path d="M179 186 C179.5 195, 178.5 205, 179 214" fill="none" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round" />
+	<path d="M196 201 C204 200, 212 202, 218 201" fill="none" stroke="#e0f2fe" stroke-width="11" stroke-linecap="round" />
+	<path d="M18 172 C92 169, 166 173, 238 171 C240 190, 238 210, 239 229 C164 231, 90 228, 18 230 C16 210, 19 190, 18 172 Z" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+	<path d="M108 90 C150 88.5, 194 91, 234 89.5 C235.5 110, 234 130, 235 150 C218 150.5, 201 149.5, 185 150 L172 165 L159 150 C142 150.5, 125 149.5, 108 150.5 C107 130, 109 110, 108 90 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+	<path d="M125 111 C132 110.5, 138 111.5, 144 111" fill="none" stroke="#0451a5" stroke-width="7.5" stroke-linecap="round" />
+	<path d="M158 111 C178 110, 198 112, 217 110.5" fill="none" stroke="#1e293b" stroke-width="7.5" stroke-linecap="round" />
+	<path d="M125 131 C132 131.5, 138 130.5, 144 131" fill="none" stroke="#a31515" stroke-width="7.5" stroke-linecap="round" />
+	<path d="M158 131 C174 130.5, 190 132, 205 131" fill="none" stroke="#475569" stroke-width="7.5" stroke-linecap="round" />
+</svg>

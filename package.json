@@ -107,5 +107,6 @@
 			"version": "^24.0.0",
 			"onFail": "download"
 		}
-	}
+	},
+	"icon": "images/icon.png"
 }
