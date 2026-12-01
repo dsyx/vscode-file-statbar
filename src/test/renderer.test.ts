@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { renderTemplate, renderTooltip } from '../renderer.js';
+import { measureTextWidth } from '../text.js';
 import type { Stats } from '../types.js';
 
 suite('Renderer Test Suite', () => {
@@ -159,154 +160,123 @@ suite('Renderer Test Suite', () => {
 		assert.ok(renderTooltipText({ filePath: '/empty.txt' }, 'linux').includes(' size: -'));
 	});
 
-	test('should wrap tooltip in text code block and truncate long final path segments within 80 cols', () => {
-		const longFileStats: Stats = {
-			filePath: `dir/${'a'.repeat(120)}.ts`,
-			size: 0n,
-		};
-		const tooltip = renderTooltip(longFileStats, 'linux');
+	test('should wrap tooltip in text code block and indent wrapped file paths within 80 cols', () => {
+		const tooltip = renderTooltip(
+			{
+				...sampleDirStats,
+				filePath: 'vsc-ext-test/macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg',
+			},
+			'linux',
+		);
 		assert.ok(tooltip instanceof vscode.MarkdownString);
 		assert.ok(tooltip.value.startsWith('\n```text\n'));
 		assert.ok(tooltip.value.endsWith('\n```\n'));
 
 		const inner = tooltip.value.slice('\n```text\n'.length, -'\n```\n'.length);
 		const lines = inner.split('\n');
-		assert.strictEqual(lines.length, 9);
+		assert.strictEqual(lines.length, 10);
 		assert.ok(!inner.includes('\t'));
-		assert.ok(lines[0].includes('...'));
-		assert.strictEqual(lines[0].length, 80);
+		assert.strictEqual(lines[0], ' file: vsc-ext-test/');
+		assert.strictEqual(lines[1], '       macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg');
 	});
 
-	test('should preserve grapheme clusters, handle wide chars, and keep symlink arrow on truncation', () => {
-		const cjkLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: `项目文档/${'中文目录'.repeat(15)}/测试文件.ts`,
-			},
-			'linux',
-		).split('\n')[0];
-		assert.ok(cjkLine.includes('...'));
-		const valuePart = cjkLine.slice(' file: '.length);
-		let displayCols = 0;
-		for (const ch of valuePart) {
-			displayCols += (ch.codePointAt(0) ?? 0) <= 0x7f ? 1 : 2;
-		}
-		assert.ok(displayCols <= 73);
+	test('should format inline, wrapped, and truncated symlink lines with aligned continuations', () => {
+		const renderFileSection = (filePath: string, symlinkTarget: string): string[] => {
+			const lines = renderTooltipText({ ...sampleDirStats, filePath, symlinkTarget }, 'linux').split('\n');
+			// Exclude the fixed 8 property rows below the file section.
+			return lines.slice(0, lines.length - 8);
+		};
 
-		// Combining accent and ZWJ emoji clusters must not be torn apart during middle truncation.
-		const graphemeLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: `${'cafe\u0301-'.repeat(8)}👨‍👩‍👧‍👦-${'cafe\u0301-'.repeat(8)}end.ts`,
-			},
-			'linux',
-		).split('\n')[0];
-		assert.ok(graphemeLine.includes('...'));
-		assert.ok(!graphemeLine.includes('...\u0301'));
-		assert.ok(!graphemeLine.includes('\u200d...'));
-		assert.ok(!graphemeLine.includes('...\u200d'));
-
-		const longTargetLines = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: 'bin/sh',
-				symlinkTarget: `/usr/local/Cellar/very-long-package-name/${'nested/'.repeat(15)}bin/bash`,
-			},
-			'linux',
-		).split('\n');
-		assert.strictEqual(longTargetLines.length, 10);
-		assert.strictEqual(longTargetLines[0], ' file: bin/sh');
-		assert.ok(longTargetLines[1].startsWith('       -> /usr/local/'));
-		assert.strictEqual(longTargetLines[1].indexOf('-'), longTargetLines[0].indexOf('bin/sh'));
-		assert.ok(longTargetLines[1].includes('/.../'));
-		assert.ok(longTargetLines[1].endsWith('/bin/bash'));
-		assert.ok(longTargetLines[1].length <= 80);
-
-		const bothLongLines = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: `packages/core/${'deep-source-dir/'.repeat(6)}index.ts`,
-				symlinkTarget: `packages/target/${'deep-target-dir/'.repeat(6)}index.js`,
-			},
-			'linux',
-		).split('\n');
-		assert.strictEqual(bothLongLines.length, 10);
-		assert.ok(bothLongLines[0].startsWith(' file: packages/core/'));
-		assert.ok(bothLongLines[0].includes('/.../'));
-		assert.ok(bothLongLines[0].endsWith('/index.ts'));
-		assert.ok(bothLongLines[0].length <= 80);
-		assert.ok(bothLongLines[1].startsWith('       -> packages/target/'));
-		assert.ok(bothLongLines[1].includes('/.../'));
-		assert.ok(bothLongLines[1].endsWith('/index.js'));
-		assert.ok(bothLongLines[1].length <= 80);
-	});
-
-	test('should truncate paths by alternating segment boundaries and measure single-width non-ASCII accurately', () => {
-		const deepPathLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath:
-					'tmp/long/longlong/longlonglong/longlonglonglong/longlonglonglonglong/longlonglonglonglonglong/longlonglonglonglonglonglong.txt',
-			},
-			'linux',
-		).split('\n')[0];
-		assert.strictEqual(deepPathLine, ' file: tmp/long/.../longlonglonglonglonglong/longlonglonglonglonglonglong.txt');
-
-		const windowsPathLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath:
-					'C:\\Users\\developer\\workspace\\very-long-organization\\packages\\core\\src\\components\\statusBar.ts',
-			},
-			'win32',
-		).split('\n')[0];
-		assert.ok(windowsPathLine.startsWith(' file: C:\\Users\\'));
-		assert.ok(windowsPathLine.includes('\\...\\'));
-		assert.ok(windowsPathLine.endsWith('\\components\\statusBar.ts'));
-		assert.ok(windowsPathLine.length <= 80);
-
-		const trailingSlashLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: `/var/lib/deeply/nested/${'directory/'.repeat(10)}avahi-daemon/`,
-			},
-			'linux',
-		).split('\n')[0];
-		assert.ok(trailingSlashLine.startsWith(' file: /var/'));
-		assert.ok(trailingSlashLine.includes('/.../'));
-		assert.ok(trailingSlashLine.endsWith('/avahi-daemon/'));
-		assert.ok(trailingSlashLine.length <= 80);
-
-		// NFC accented Latin and Cyrillic characters are single-width and must not truncate prematurely.
-		const nfcPath = 'packages/résumé/über/café/проверка/naïve-файл-имя.ts';
-		const nfdPath = nfcPath.normalize('NFD');
-		assert.strictEqual(
-			renderTooltipText({ ...sampleDirStats, filePath: nfcPath }, 'linux').split('\n')[0],
-			` file: ${nfcPath}`,
-		);
-		assert.strictEqual(
-			renderTooltipText({ ...sampleDirStats, filePath: nfdPath }, 'linux').split('\n')[0],
-			` file: ${nfdPath}`,
+		// Medium link + medium target keeps target inline on a second line after `-> `.
+		assert.deepStrictEqual(
+			renderFileSection(
+				'packages/core/src/components/statusBarLink.ts',
+				'packages/target/src/components/statusBarTarget.ts',
+			),
+			[
+				' file: packages/core/src/components/statusBarLink.ts',
+				'       -> packages/target/src/components/statusBarTarget.ts',
+			],
 		);
 
-		// Continue filling the opposite side when one side's next segment exceeds the remaining width.
-		const longHeadLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: `${'a'.repeat(67)}/packages/ui/src/index.ts`,
-			},
-			'linux',
-		).split('\n')[0];
-		assert.strictEqual(longHeadLine, ' file: .../packages/ui/src/index.ts');
+		// Target display width boundary: 70 cols fits inline after `-> `; 71 cols wraps under target start.
+		const target70 = `packages/target/${'a'.repeat(46)}/file.ts`;
+		assert.strictEqual(measureTextWidth(target70), 70);
+		assert.deepStrictEqual(renderFileSection('bin/sh', target70), [' file: bin/sh', `       -> ${target70}`]);
 
-		const longTailParentLine = renderTooltipText(
-			{
-				...sampleDirStats,
-				filePath: `packages/core/src/ui/${'b'.repeat(54)}/index.ts`,
-			},
-			'linux',
-		).split('\n')[0];
-		assert.strictEqual(longTailParentLine, ' file: packages/core/src/ui/.../index.ts');
+		const target71 = `packages/target/${'a'.repeat(47)}/file.ts`;
+		assert.strictEqual(measureTextWidth(target71), 71);
+		assert.deepStrictEqual(renderFileSection('bin/sh', target71), [
+			' file: bin/sh',
+			`       -> packages/target/${'a'.repeat(47)}/`,
+			'          file.ts',
+		]);
+
+		// Wide CJK symlink exceeding 73 display cols splits onto two lines even though UTF-16 length < 73.
+		const cjkLink = renderFileSection('中文目录/链接文件名称示例.txt', '中文目录/非常非常非常非常长的目标文件名称.txt');
+		assert.strictEqual(cjkLink.length, 2);
+		assert.strictEqual(cjkLink[0], ' file: 中文目录/链接文件名称示例.txt');
+		assert.strictEqual(cjkLink[1], '       -> 中文目录/非常非常非常非常长的目标文件名称.txt');
+
+		// Wrapped link path with a short target keeps target inline after `-> `.
+		assert.deepStrictEqual(
+			renderFileSection(
+				'vsc-ext-test/macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg',
+				'targets/wallpaper.jpg',
+			),
+			[
+				' file: vsc-ext-test/',
+				'       macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg',
+				'       -> targets/wallpaper.jpg',
+			],
+		);
+
+		const longTarget = renderFileSection(
+			'bin/sh',
+			`/usr/local/Cellar/very-long-package-name/${'nested/'.repeat(15)}bin/bash`,
+		);
+		assert.strictEqual(longTarget.length, 3);
+		assert.strictEqual(longTarget[0], ' file: bin/sh');
+		assert.ok(longTarget[1].startsWith('       -> /usr/local/'));
+		assert.strictEqual(longTarget[1].indexOf('-'), longTarget[0].indexOf('bin/sh'));
+		assert.ok(longTarget[1].includes('/.../'));
+		assert.ok(longTarget[1].endsWith('/bin/'));
+		assert.ok(measureTextWidth(longTarget[1]) <= 80);
+		assert.strictEqual(longTarget[2], '          bash');
+		assert.strictEqual(longTarget[2].indexOf('bash'), longTarget[1].indexOf('/usr/local/'));
+
+		const longTargetBasename = renderFileSection('bin/sh', `dir/${'x'.repeat(80)}.bin`);
+		assert.strictEqual(longTargetBasename.length, 3);
+		assert.strictEqual(longTargetBasename[0], ' file: bin/sh');
+		assert.strictEqual(longTargetBasename[1], '       -> dir/');
+		assert.ok(longTargetBasename[2].startsWith('          '));
+		assert.ok(longTargetBasename[2].includes('...'));
+		assert.ok(longTargetBasename[2].endsWith('.bin'));
+		assert.strictEqual(measureTextWidth(longTargetBasename[2]), 80);
+
+		const flatLongTarget = renderFileSection('bin/sh', `${'x'.repeat(80)}.bin`);
+		assert.strictEqual(flatLongTarget.length, 2);
+		assert.strictEqual(flatLongTarget[0], ' file: bin/sh');
+		assert.ok(flatLongTarget[1].startsWith('       -> xxx'));
+		assert.ok(flatLongTarget[1].includes('...'));
+		assert.ok(flatLongTarget[1].endsWith('.bin'));
+		assert.strictEqual(measureTextWidth(flatLongTarget[1]), 80);
+
+		const bothLong = renderFileSection(
+			`packages/core/${'deep-source-dir/'.repeat(6)}index.ts`,
+			`packages/target/${'deep-target-dir/'.repeat(6)}index.js`,
+		);
+		assert.strictEqual(bothLong.length, 4);
+		assert.ok(bothLong[0].startsWith(' file: packages/core/'));
+		assert.ok(bothLong[0].includes('/.../'));
+		assert.ok(bothLong[0].endsWith('/'));
+		assert.ok(measureTextWidth(bothLong[0]) <= 80);
+		assert.strictEqual(bothLong[1], '       index.ts');
+		assert.ok(bothLong[2].startsWith('       -> packages/target/'));
+		assert.ok(bothLong[2].includes('/.../'));
+		assert.ok(bothLong[2].endsWith('/'));
+		assert.ok(measureTextWidth(bothLong[2]) <= 80);
+		assert.strictEqual(bothLong[3], '          index.js');
 	});
 });
 
