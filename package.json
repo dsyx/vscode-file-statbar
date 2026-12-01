@@ -1,7 +1,7 @@
 {
 	"name": "file-statbar",
 	"displayName": "File StatBar",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "File stats at a glance in your status bar.",
 	"categories": [
 		"Other"
