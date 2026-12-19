@@ -10,6 +10,7 @@ suite('Timestamp Formatter Test Suite', () => {
 		const formatted = formatTimestamp(fixedNs, 'iso-8601');
 		assert.ok(formatted !== undefined);
 		assert.match(formatted, /^2026-10-29T13:59:26[+-]\d{2}:\d{2}$/);
+		// Guard against formatting JS `-0` UTC offset as `-00:00`.
 		assert.ok(!formatted.endsWith('-00:00'));
 	});
 
@@ -34,6 +35,7 @@ suite('Timestamp Formatter Test Suite', () => {
 	});
 
 	test('should zero-pad years under 1000 and preserve negative years cleanly', () => {
+		// Use `setFullYear` because the `Date` constructor maps two-digit years 0..99 to 1900..1999.
 		const lowYearLocal = new Date(2000, 0, 2, 3, 4, 5);
 		lowYearLocal.setFullYear(5);
 		assert.strictEqual(formatTimestamp(toNs(lowYearLocal), 'datetime'), '0005-01-02 03:04:05');

@@ -41,6 +41,7 @@ suite('Mode Formatter Test Suite', () => {
 		assert.strictEqual(formatMode(0o100644n, 'x'), '81a4');
 		assert.strictEqual(formatMode(0o100644n, 'X'), '81A4');
 
+		// Mode with zero `S_IFMT` bits has an unknown file type (`?`).
 		assert.strictEqual(formatMode(0o000755n, 's'), '?rwxr-xr-x');
 		assert.strictEqual(formatMode(0o000755n, 'b'), '0000000111101101');
 		assert.strictEqual(formatMode(0o000755n, 'o'), '000755');

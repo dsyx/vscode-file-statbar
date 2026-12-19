@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { stat } from '../stat.js';
+import { registerVirtualFs } from './virtualFs.js';
 
 suite('Stat Test Suite', () => {
 	let tempDir: string;
@@ -21,6 +22,7 @@ suite('Stat Test Suite', () => {
 			await fs.symlink(testFilePath, symlinkPath);
 			symlinkTarget = testFilePath;
 		} catch {
+			// Windows without Developer Mode or admin rights rejects file symlinks; fall back to a directory junction.
 			const targetDir = path.join(tempDir, 'target-dir');
 			await fs.mkdir(targetDir);
 			await fs.symlink(targetDir, symlinkPath, 'junction');
@@ -29,7 +31,7 @@ suite('Stat Test Suite', () => {
 	});
 
 	suiteTeardown(async () => {
-		await fs.rm(tempDir, { recursive: true, force: true });
+		await fs.rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 	});
 
 	test('should get accurate stats for a regular file (file Uri)', async () => {
@@ -74,6 +76,7 @@ suite('Stat Test Suite', () => {
 
 	test('should get virtual file stats and handle zero timestamps gracefully', async () => {
 		const scheme = 'statbar-vfs';
+		// Omit per-entry `permissions` to verify readonly status is inferred from the provider option.
 		const entries = new Map<string, vscode.FileStat>([
 			[
 				'/file.txt',
@@ -150,6 +153,7 @@ suite('Stat Test Suite', () => {
 			assert.strictEqual(fileStat.filePath, '/file.txt');
 			assert.strictEqual(fileStat.mode, 0o100600n);
 			assert.strictEqual(fileStat.size, 128n);
+			// VS Code defines `FileStat.ctime` as creation time, so it maps to `btimeNs` rather than POSIX `ctimeNs`.
 			assert.strictEqual(fileStat.btimeNs, 1_700_000_000_000_000_000n);
 			assert.strictEqual(fileStat.mtimeNs, 1_700_000_100_000_000_000n);
 
@@ -192,6 +196,7 @@ suite('Stat Test Suite', () => {
 
 	test('should synthesize readonly mode for readonly virtual filesystem providers', async () => {
 		const scheme = 'statbar-ro-vfs';
+		// Omit per-entry `permissions` to verify readonly status is inferred from the provider option.
 		const entries = new Map<string, vscode.FileStat>([
 			['/file.txt', { type: vscode.FileType.File, ctime: 0, mtime: 0, size: 10 }],
 			['/dir', { type: vscode.FileType.Directory, ctime: 0, mtime: 0, size: 0 }],
@@ -228,31 +233,3 @@ suite('Stat Test Suite', () => {
 		}
 	});
 });
-
-function registerVirtualFs(
-	scheme: string,
-	entries: ReadonlyMap<string, vscode.FileStat>,
-	options?: { readonly isReadonly?: boolean },
-): vscode.Disposable {
-	const emitter = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
-	const provider: vscode.FileSystemProvider = {
-		onDidChangeFile: emitter.event,
-		watch: () => new vscode.Disposable(() => {}),
-		stat: (uri) => {
-			const entry = entries.get(uri.path);
-			if (!entry) {
-				throw vscode.FileSystemError.FileNotFound(uri);
-			}
-			return entry;
-		},
-		readDirectory: () => [],
-		createDirectory: () => {},
-		readFile: () => new Uint8Array(),
-		writeFile: () => {},
-		delete: () => {},
-		rename: () => {},
-	};
-
-	const registration = vscode.workspace.registerFileSystemProvider(scheme, provider, options);
-	return vscode.Disposable.from(registration, emitter);
-}

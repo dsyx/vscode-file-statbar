@@ -7,7 +7,7 @@ suite('Device Formatter Test Suite', () => {
 		assert.strictEqual(formatDevice(0x801n, 'linux'), '0x801 (8,1)');
 		assert.strictEqual(formatDevice(0x2a3b4cn, 'linux'), '0x2A3B4C (2619,588)');
 
-		// High major (>= 4096) occupies bits 44..63 and must not bleed into minor bits 32..51.
+		// High major (>= 4096) occupies bits 44..63 of `dev` (bits 32..51 of `dev >> 12n`) and must not bleed into minor.
 		const encodedHighMajor = (0x1000n << 32n) | 0x0001n;
 		assert.strictEqual(formatDevice(encodedHighMajor, 'linux'), '0x100000000001 (4096,1)');
 

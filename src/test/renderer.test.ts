@@ -50,6 +50,7 @@ suite('Renderer Test Suite', () => {
 		assert.strictEqual(renderTemplate(sampleDirStats, '{{mode}} {{{mode}}}'), '{mode} {drwxr-xr-x}');
 		assert.strictEqual(renderTemplate(sampleDirStats, '{{ {mode} | {size:iec} }}'), '{ drwxr-xr-x | 80 B }');
 		assert.strictEqual(renderTemplate(sampleDirStats, '{{ {mode} | {{size}} }}'), '{ drwxr-xr-x | {size} }');
+		// Unmatched outer braces stay literal because placeholders cannot nest.
 		assert.strictEqual(renderTemplate(sampleDirStats, '{ {mode} | {size:iec} }'), '{ drwxr-xr-x | 80 B }');
 		assert.strictEqual(renderTemplate(sampleDirStats, '{{{{}}}}'), '{{}}');
 	});
@@ -90,6 +91,7 @@ suite('Renderer Test Suite', () => {
 			assert.strictEqual(line.indexOf(':'), 5);
 		}
 
+		// Rows 1..4 (dev, mode, uid, size) share column 2; rows 1, 2, and 4 also share column 3.
 		const col2ColonIndices = [1, 2, 3, 4].map((rowIdx) => lines[rowIdx].indexOf(':', 6));
 		assert.strictEqual(new Set(col2ColonIndices).size, 1);
 
@@ -161,6 +163,7 @@ suite('Renderer Test Suite', () => {
 	});
 
 	test('should wrap tooltip in text code block and indent wrapped file paths within 80 cols', () => {
+		// Call `renderTooltip` directly here to inspect the outer Markdown fence without stripping it.
 		const tooltip = renderTooltip(
 			{
 				...sampleDirStats,

@@ -36,8 +36,10 @@ suite('StatBar Test Suite', () => {
 			position: 'right',
 			priority: 1024,
 		});
+		// Access through a helper to prevent TS control-flow narrowing on the getter across state mutations.
 		const currentTooltip = (): string | vscode.MarkdownString | undefined => statBar.tooltip;
 		try {
+			// Starts hidden with no stats.
 			assert.strictEqual(statBar.text, '');
 			assert.strictEqual(currentTooltip(), undefined);
 
@@ -45,6 +47,7 @@ suite('StatBar Test Suite', () => {
 			assert.strictEqual(statBar.text, '');
 			assert.strictEqual(currentTooltip(), undefined);
 
+			// Recreating the StatusBarItem while hidden must keep it empty.
 			statBar.updateConfig({
 				template: '[ {mode} | {size:bytes} ]',
 				position: 'left',
@@ -53,12 +56,14 @@ suite('StatBar Test Suite', () => {
 			assert.strictEqual(statBar.text, '');
 			assert.strictEqual(currentTooltip(), undefined);
 
+			// Populate stats and verify text and tooltip are rendered.
 			statBar.update(sampleStats);
 			assert.strictEqual(statBar.text, '[ -rw-r--r-- | 1178 B ]');
 			const initialTooltip = currentTooltip();
 			assert.ok(initialTooltip instanceof vscode.MarkdownString);
 			assert.ok(initialTooltip.value.includes(' file: sample.txt\n'));
 
+			// Template-only update re-renders cached stats in place.
 			statBar.updateConfig({
 				template: '{size:iec}',
 				position: 'left',
@@ -67,6 +72,7 @@ suite('StatBar Test Suite', () => {
 			assert.strictEqual(statBar.text, '1.15 KiB');
 			assert.ok(currentTooltip() instanceof vscode.MarkdownString);
 
+			// Priority change recreates the StatusBarItem and preserves cached stats.
 			statBar.updateConfig({
 				template: '{size:iec}',
 				position: 'left',
@@ -75,6 +81,7 @@ suite('StatBar Test Suite', () => {
 			assert.strictEqual(statBar.text, '1.15 KiB');
 			assert.ok(currentTooltip() instanceof vscode.MarkdownString);
 
+			// Clearing stats hides the item again.
 			statBar.update(undefined);
 			assert.strictEqual(statBar.text, '');
 			assert.strictEqual(currentTooltip(), undefined);

@@ -164,7 +164,8 @@ suite('Path Formatter Test Suite', () => {
 		assert.strictEqual(measureTextWidth(singleDir[0]), maxWidth);
 		assert.strictEqual(singleDir[1], 'index.ts');
 
-		// Overlong immediate parent preserves parent prefix <= 3 cols and collapses >= 4 cols to `.../`.
+		// Overlong immediate parent preserves prefixes <= 3 cols and collapses >= 4 cols to `.../`.
+		// Leading root separators are preserved separately before measuring the prefix width (so `/src` counts as 3 cols).
 		for (const shortPrefix of ['src', 'a/b', '/src']) {
 			const lines = formatPath(`${shortPrefix}/${'b'.repeat(75)}/index.ts`, maxWidth, 'wrap');
 			assert.ok(lines !== undefined, shortPrefix);

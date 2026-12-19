@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { StatBar } from '../statBar.js';
+import { registerVirtualFs } from './virtualFs.js';
 
 const POLL_INTERVAL_MS = 15;
 const POLL_TIMEOUT_MS = 4000;
@@ -37,6 +38,92 @@ suite('Extension Test Suite', () => {
 			await vscode.commands.executeCommand('file-statbar.refresh');
 			await delay(NEGATIVE_SETTLE_DELAY_MS);
 		});
+
+		const refreshFile = path.join(tempDir, 'refresh.txt');
+		await fs.writeFile(refreshFile, 'initial', 'utf8');
+		try {
+			const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(refreshFile));
+			await vscode.window.showTextDocument(doc);
+			await waitFor(() => statBar.text.includes('| 7 B |'), 'status bar updated for refresh.txt (7 B)');
+
+			// Write directly to disk so VS Code save events do not fire; only the manual refresh command should update it.
+			await fs.writeFile(refreshFile, 'externally updated content', 'utf8');
+			await vscode.commands.executeCommand('file-statbar.refresh');
+			await waitFor(() => statBar.text.includes('| 26 B |'), 'status bar updated after manual refresh (26 B)');
+		} finally {
+			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+			await waitFor(
+				() => statBar.text === '' && statBar.tooltip === undefined,
+				'status bar cleared after refresh test',
+			);
+		}
+	});
+
+	test('should display stats for non-text files opened in a custom editor (TabInputCustom)', async () => {
+		const pngPath = path.join(tempDir, 'pixel.png');
+		// Minimal valid 1x1 PNG so VS Code opens it with the built-in image preview custom editor.
+		const pngBytes = Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+			'base64',
+		);
+		await fs.writeFile(pngPath, pngBytes);
+
+		try {
+			await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(pngPath));
+			await waitFor(
+				() =>
+					vscode.window.tabGroups.activeTabGroup.activeTab?.input instanceof vscode.TabInputCustom &&
+					statBar.text.includes(`| ${pngBytes.length} B |`) &&
+					statBar.tooltip instanceof vscode.MarkdownString,
+				`status bar updated for pixel.png (${pngBytes.length} B) in custom editor`,
+			);
+		} finally {
+			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+			await waitFor(
+				() => statBar.text === '' && statBar.tooltip === undefined,
+				'status bar cleared after custom editor test',
+			);
+		}
+	});
+
+	test('should display stats for writable and readonly virtual filesystem tabs', async () => {
+		const rwScheme = 'statbar-ext-rw';
+		const roScheme = 'statbar-ext-ro';
+		const rwRegistration = registerVirtualFs(
+			rwScheme,
+			new Map([['/rw.txt', { type: vscode.FileType.File, ctime: 0, mtime: 0, size: 42 }]]),
+		);
+		const roRegistration = registerVirtualFs(
+			roScheme,
+			new Map([['/ro.txt', { type: vscode.FileType.File, ctime: 0, mtime: 0, size: 24 }]]),
+			{ isReadonly: true },
+		);
+
+		try {
+			const rwDoc = await vscode.workspace.openTextDocument(vscode.Uri.parse(`${rwScheme}:/rw.txt`));
+			await vscode.window.showTextDocument(rwDoc);
+			await waitFor(
+				() => statBar.text.includes('-rw------- | 42 B |') && statBar.tooltip instanceof vscode.MarkdownString,
+				'status bar updated for writable virtual file (42 B)',
+			);
+
+			// Readonly virtual providers return `false` from `isWritableFileSystem()`, which must still be stat'ed.
+			const roDoc = await vscode.workspace.openTextDocument(vscode.Uri.parse(`${roScheme}:/ro.txt`));
+			await vscode.window.showTextDocument(roDoc);
+			await waitFor(
+				() => statBar.text.includes('-r-------- | 24 B |') && statBar.tooltip instanceof vscode.MarkdownString,
+				'status bar updated for readonly virtual file (24 B)',
+			);
+		} finally {
+			// Close editors and let the status bar clear before unregistering the virtual FS providers.
+			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+			await waitFor(
+				() => statBar.text === '' && statBar.tooltip === undefined,
+				'status bar cleared after virtual FS test',
+			);
+			roRegistration.dispose();
+			rwRegistration.dispose();
+		}
 	});
 
 	test('should handle opening, editing, saving, untitled, and diff tabs cleanly', async () => {
