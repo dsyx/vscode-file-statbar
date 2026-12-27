@@ -25,19 +25,14 @@ const PERMISSION_GROUPS = [
   [constants.S_IROTH, constants.S_IWOTH, constants.S_IXOTH, constants.S_ISVTX, "t"],
 ] as const;
 
-export function formatMode(mode: bigint, format?: "s" | "b" | "o" | "d" | "x" | "X"): string;
-export function formatMode(mode: bigint, format: string): string | undefined;
-export function formatMode(mode: bigint, format = "s"): string | undefined {
-  return MODE_FORMATTERS.get(format)?.(Number(mode));
+export function formatMode(mode: number, format?: "s" | "b" | "o" | "d" | "x" | "X"): string;
+export function formatMode(mode: number, format: string): string | undefined;
+export function formatMode(mode: number, format = "s"): string | undefined {
+  return MODE_FORMATTERS.get(format)?.(mode);
 }
 
 function formatSymbolicMode(mode: number): string {
-  const typeChar = FILE_TYPE_CHARS.get(mode & constants.S_IFMT) ?? "?";
-  return `${typeChar}${formatSymbolicPermissions(mode)}`;
-}
-
-function formatSymbolicPermissions(mode: number): string {
-  let result = "";
+  let result = FILE_TYPE_CHARS.get(mode & constants.S_IFMT) ?? "?";
   for (const [rb, wb, xb, sb, sc] of PERMISSION_GROUPS) {
     result += (mode & rb) !== 0 ? "r" : "-";
     result += (mode & wb) !== 0 ? "w" : "-";

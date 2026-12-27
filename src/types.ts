@@ -7,21 +7,19 @@ export interface Config {
 }
 
 export interface Stats {
+  readonly path: string;
+  readonly target?: string;
+  readonly size?: number;
+  readonly blocks?: number;
+  readonly blksize?: number;
+  readonly mode?: number;
+  readonly uid?: number;
+  readonly gid?: number;
   readonly dev?: bigint;
   readonly ino?: bigint;
-  readonly mode?: bigint;
-  readonly nlink?: bigint;
-  readonly uid?: bigint;
-  readonly gid?: bigint;
-  readonly rdev?: bigint;
-  readonly size?: bigint;
-  readonly blksize?: bigint;
-  readonly blocks?: bigint;
-  readonly atimeNs?: bigint;
-  readonly mtimeNs?: bigint;
-  readonly ctimeNs?: bigint;
-  readonly btimeNs?: bigint;
-
-  readonly filePath: string;
-  readonly symlinkTarget?: string;
+  readonly nlink?: number;
+  readonly atime?: number;
+  readonly mtime?: number;
+  readonly ctime?: number;
+  readonly btime?: number;
 }

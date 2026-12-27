@@ -4,14 +4,13 @@ import { StatBar } from "../statBar.ts";
 import type { Config, Stats } from "../types.ts";
 
 suite("StatBar Test Suite", () => {
-  const toNs = (date: Date): bigint => BigInt(date.getTime()) * 1_000_000n;
   const sampleStats: Stats = {
-    filePath: "sample.txt",
-    size: 1178n,
-    mode: 0o100644n,
-    mtimeNs: toNs(new Date(2026, 9, 29, 13, 59, 0)),
-    ctimeNs: toNs(new Date(2026, 9, 29, 14, 0, 0)),
-    btimeNs: toNs(new Date(2026, 9, 1, 8, 30, 0)),
+    path: "sample.txt",
+    size: 1178,
+    mode: 0o100644,
+    mtime: new Date(2026, 9, 29, 13, 59, 0).getTime(),
+    ctime: new Date(2026, 9, 29, 14, 0, 0).getTime(),
+    btime: new Date(2026, 9, 1, 8, 30, 0).getTime(),
   };
 
   const baseConfig: Config = {

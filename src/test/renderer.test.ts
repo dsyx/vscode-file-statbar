@@ -5,24 +5,23 @@ import { measureTextWidth } from "../text.ts";
 import type { Stats } from "../types.ts";
 
 suite("Renderer Test Suite", () => {
-  const fixedDate = new Date(2026, 10, 4, 11, 52, 57);
-  const baseSec = BigInt(Math.floor(fixedDate.getTime() / 1000));
+  const fixedMs = new Date(2026, 10, 4, 11, 52, 57).getTime();
 
   const sampleDirStats: Stats = {
+    path: "/run/avahi-daemon/",
+    size: 80,
+    blocks: 0,
+    blksize: 4096,
+    mode: 0o040755,
+    uid: 104,
+    gid: 112,
     dev: 0x17n,
     ino: 948n,
-    mode: 0o040755n,
-    nlink: 2n,
-    uid: 104n,
-    gid: 112n,
-    size: 80n,
-    blocks: 0n,
-    blksize: 4096n,
-    atimeNs: baseSec * 1_000_000_000n + 336_000_044n,
-    mtimeNs: baseSec * 1_000_000_000n + 380_000_045n,
-    ctimeNs: baseSec * 1_000_000_000n + 380_000_045n,
-    btimeNs: baseSec * 1_000_000_000n + 336_000_044n,
-    filePath: "/run/avahi-daemon/",
+    nlink: 2,
+    atime: fixedMs + 336,
+    mtime: fixedMs + 380,
+    ctime: fixedMs + 380,
+    btime: fixedMs + 336,
   };
 
   test("should render status bar template placeholders, modifiers, and escaped braces", () => {
@@ -32,12 +31,12 @@ suite("Renderer Test Suite", () => {
     );
 
     const fileStats: Stats = {
-      filePath: "sample.txt",
-      size: 1178n,
-      mode: 0o100644n,
-      mtimeNs: BigInt(new Date(2026, 9, 29, 13, 59, 0).getTime()) * 1_000_000n,
-      ctimeNs: BigInt(new Date(2026, 9, 29, 14, 0, 0).getTime()) * 1_000_000n,
-      btimeNs: BigInt(new Date(2026, 9, 1, 8, 30, 0).getTime()) * 1_000_000n,
+      path: "sample.txt",
+      size: 1178,
+      mode: 0o100644,
+      mtime: new Date(2026, 9, 29, 13, 59, 0).getTime(),
+      ctime: new Date(2026, 9, 29, 14, 0, 0).getTime(),
+      btime: new Date(2026, 9, 1, 8, 30, 0).getTime(),
     };
     assert.strictEqual(
       renderTemplate(
@@ -113,8 +112,8 @@ suite("Renderer Test Suite", () => {
   test("should maintain minimum gap of 2 when size or inode is wider than mode", () => {
     const largeStats: Stats = {
       ...sampleDirStats,
-      mode: 0o100644n,
-      size: 104_857_600n,
+      mode: 0o100644,
+      size: 104_857_600,
       ino: 1_125_899_906_842_624n,
     };
     const lines = renderTooltipText(largeStats, "linux").split("\n");
@@ -127,8 +126,8 @@ suite("Renderer Test Suite", () => {
     const winStats: Stats = {
       ...sampleDirStats,
       dev: 0x2a3b4cn,
-      filePath: "src/link.ts",
-      symlinkTarget: "src/target.ts",
+      path: "src/link.ts",
+      target: "src/target.ts",
     };
     const winLines = renderTooltipText(winStats, "win32").split("\n");
     assert.strictEqual(winLines.length, 9);
@@ -146,10 +145,10 @@ suite("Renderer Test Suite", () => {
 
   test("should fallback unavailable fields to dash for virtual files", () => {
     const virtualStats: Stats = {
-      filePath: "/virtual.txt",
-      size: 128n,
-      mode: 0o100600n,
-      mtimeNs: baseSec * 1_000_000_000n,
+      path: "/virtual.txt",
+      size: 128,
+      mode: 0o100600,
+      mtime: fixedMs,
     };
     const lines = renderTooltipText(virtualStats, "linux").split("\n");
 
@@ -163,8 +162,8 @@ suite("Renderer Test Suite", () => {
     assert.strictEqual(lines[6], "ctime: -");
     assert.strictEqual(lines[7], "btime: -");
 
-    assert.strictEqual(renderTemplate({ filePath: "/empty.txt" }, "{mode} {size:iec} {mtime}"), "- - -");
-    assert.ok(renderTooltipText({ filePath: "/empty.txt" }, "linux").includes(" size: -"));
+    assert.strictEqual(renderTemplate({ path: "/empty.txt" }, "{mode} {size:iec} {mtime}"), "- - -");
+    assert.ok(renderTooltipText({ path: "/empty.txt" }, "linux").includes(" size: -"));
   });
 
   test("should wrap tooltip in text code block and indent wrapped file paths within 80 cols", () => {
@@ -172,7 +171,7 @@ suite("Renderer Test Suite", () => {
     const tooltip = renderTooltip(
       {
         ...sampleDirStats,
-        filePath: "vsc-ext-test/macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg",
+        path: "vsc-ext-test/macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg",
       },
       "linux",
     );
@@ -189,8 +188,8 @@ suite("Renderer Test Suite", () => {
   });
 
   test("should format inline, wrapped, and truncated symlink path and target rows with aligned continuations", () => {
-    const renderPathSection = (filePath: string, symlinkTarget: string): string[] => {
-      const lines = renderTooltipText({ ...sampleDirStats, filePath, symlinkTarget }, "linux").split("\n");
+    const renderPathSection = (path: string, target: string): string[] => {
+      const lines = renderTooltipText({ ...sampleDirStats, path, target }, "linux").split("\n");
       for (const line of lines) {
         if (!line.startsWith("        ")) {
           assert.strictEqual(line.indexOf(":"), 6);

@@ -17,9 +17,9 @@ const UNIT_SYSTEMS = new Map([
   ],
 ]);
 
-export function formatSize(bytes: bigint, format?: "bytes" | "si" | "iec"): string;
-export function formatSize(bytes: bigint, format: string): string | undefined;
-export function formatSize(bytes: bigint, format = "bytes"): string | undefined {
+export function formatSize(bytes: number, format?: "bytes" | "si" | "iec"): string;
+export function formatSize(bytes: number, format: string): string | undefined;
+export function formatSize(bytes: number, format = "bytes"): string | undefined {
   if (format === "bytes") {
     return `${bytes} B`;
   }
@@ -29,20 +29,19 @@ export function formatSize(bytes: bigint, format = "bytes"): string | undefined 
     return undefined;
   }
 
-  const b = Number(bytes);
   const { base, units } = system;
-  if (b < base) {
+  if (bytes < base) {
     return `${bytes} ${units[0]}`;
   }
 
   let unitIndex = 1;
   let divisor = base;
-  while (unitIndex < units.length - 1 && b >= divisor * base) {
+  while (unitIndex < units.length - 1 && bytes >= divisor * base) {
     divisor *= base;
     unitIndex++;
   }
 
-  const value = b / divisor;
+  const value = bytes / divisor;
   const fixed = value.toFixed(DECIMAL_PLACES);
   if (unitIndex < units.length - 1 && Number(fixed) >= base) {
     return `${(value / base).toFixed(DECIMAL_PLACES)} ${units[unitIndex + 1]}`;

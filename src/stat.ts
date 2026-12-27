@@ -3,8 +3,6 @@ import * as vscode from "vscode";
 import * as constants from "./constants.ts";
 import type { Stats } from "./types.ts";
 
-const NS_PER_MS = 1_000_000n;
-
 export async function stat(
   uri: vscode.Uri,
   logger?: vscode.LogOutputChannel,
@@ -22,33 +20,32 @@ async function statLocal(
 
   try {
     const stats = await fs.lstat(fsPath, { bigint: true });
-    let symlinkTarget: string | undefined;
+    let target: string | undefined;
 
     if (stats.isSymbolicLink()) {
       try {
-        symlinkTarget = await fs.readlink(fsPath);
+        target = await fs.readlink(fsPath);
       } catch (err) {
         logger?.debug(`readlink: ${fsPath}: ${String(err)}`);
       }
     }
 
     return {
+      path: resolvePath(uri, platform),
+      target,
+      size: Number(stats.size),
+      blocks: Number(stats.blocks),
+      blksize: Number(stats.blksize),
+      mode: Number(stats.mode),
+      uid: platform === "win32" ? undefined : Number(stats.uid),
+      gid: platform === "win32" ? undefined : Number(stats.gid),
       dev: stats.dev,
       ino: stats.ino,
-      mode: stats.mode,
-      nlink: stats.nlink,
-      uid: platform === "win32" ? undefined : stats.uid,
-      gid: platform === "win32" ? undefined : stats.gid,
-      rdev: stats.rdev,
-      size: stats.size,
-      blksize: stats.blksize,
-      blocks: stats.blocks,
-      atimeNs: stats.atimeNs,
-      mtimeNs: stats.mtimeNs,
-      ctimeNs: stats.ctimeNs,
-      btimeNs: stats.birthtimeNs !== 0n ? stats.birthtimeNs : undefined,
-      filePath: resolveFilePath(uri, platform),
-      symlinkTarget,
+      nlink: Number(stats.nlink),
+      atime: Number(stats.atimeMs),
+      mtime: Number(stats.mtimeMs),
+      ctime: Number(stats.ctimeMs),
+      btime: stats.birthtimeMs !== 0n ? Number(stats.birthtimeMs) : undefined,
     };
   } catch (err) {
     logger?.debug(`stat: ${fsPath}: ${String(err)}`);
@@ -68,21 +65,21 @@ async function statVirtual(
       ((stats.permissions ?? 0) & vscode.FilePermission.Readonly) !== 0 ||
       vscode.workspace.fs.isWritableFileSystem(uri.scheme) === false;
 
-    let mode: bigint | undefined;
+    let mode: number | undefined;
     if ((stats.type & vscode.FileType.SymbolicLink) !== 0) {
-      mode = BigInt(constants.S_IFLNK | constants.S_IRWXU);
+      mode = constants.S_IFLNK | constants.S_IRWXU;
     } else if ((stats.type & vscode.FileType.Directory) !== 0) {
-      mode = BigInt(constants.S_IFDIR | constants.S_IRUSR | (isReadonly ? 0 : constants.S_IWUSR) | constants.S_IXUSR);
+      mode = constants.S_IFDIR | constants.S_IRUSR | (isReadonly ? 0 : constants.S_IWUSR) | constants.S_IXUSR;
     } else if ((stats.type & vscode.FileType.File) !== 0) {
-      mode = BigInt(constants.S_IFREG | constants.S_IRUSR | (isReadonly ? 0 : constants.S_IWUSR));
+      mode = constants.S_IFREG | constants.S_IRUSR | (isReadonly ? 0 : constants.S_IWUSR);
     }
 
     return {
+      path: resolvePath(uri, platform),
+      size: stats.size,
       mode,
-      size: BigInt(Math.trunc(stats.size)),
-      mtimeNs: stats.mtime > 0 ? BigInt(Math.trunc(stats.mtime)) * NS_PER_MS : undefined,
-      btimeNs: stats.ctime > 0 ? BigInt(Math.trunc(stats.ctime)) * NS_PER_MS : undefined,
-      filePath: resolveFilePath(uri, platform),
+      mtime: stats.mtime > 0 ? stats.mtime : undefined,
+      btime: stats.ctime > 0 ? stats.ctime : undefined,
     };
   } catch (err) {
     logger?.debug(`stat: ${uri.toString()}: ${String(err)}`);
@@ -90,7 +87,7 @@ async function statVirtual(
   }
 }
 
-function resolveFilePath(uri: vscode.Uri, platform: NodeJS.Platform): string {
+function resolvePath(uri: vscode.Uri, platform: NodeJS.Platform): string {
   if (vscode.workspace.getWorkspaceFolder(uri)) {
     const relativePath = vscode.workspace.asRelativePath(uri);
     return uri.scheme === "file" && platform === "win32" ? relativePath.replaceAll("/", "\\") : relativePath;

@@ -37,16 +37,16 @@ suite("Stat Test Suite", () => {
   test("should get accurate stats for a regular file (file Uri)", async () => {
     const res = await stat(vscode.Uri.file(testFilePath));
     assert.ok(res !== undefined);
-    assert.strictEqual(res.filePath, vscode.Uri.file(testFilePath).fsPath);
-    assert.strictEqual(res.size, 20n);
-    assert.strictEqual(typeof res.mode, "bigint");
-    assert.strictEqual((res.mode ?? 0n) & 0o170000n, 0o100000n);
+    assert.strictEqual(res.path, vscode.Uri.file(testFilePath).fsPath);
+    assert.strictEqual(res.size, 20);
+    assert.strictEqual(typeof res.mode, "number");
+    assert.strictEqual((res.mode ?? 0) & 0o170000, 0o100000);
     assert.strictEqual(typeof res.ino, "bigint");
     assert.strictEqual(typeof res.dev, "bigint");
-    assert.strictEqual(typeof res.atimeNs, "bigint");
-    assert.strictEqual(typeof res.mtimeNs, "bigint");
-    assert.strictEqual(typeof res.ctimeNs, "bigint");
-    assert.ok((res.mtimeNs ?? 0n) > 0n);
+    assert.strictEqual(typeof res.atime, "number");
+    assert.strictEqual(typeof res.mtime, "number");
+    assert.strictEqual(typeof res.ctime, "number");
+    assert.ok((res.mtime ?? 0) > 0);
 
     const winRes = await stat(vscode.Uri.file(testFilePath), undefined, "win32");
     assert.ok(winRes !== undefined);
@@ -55,23 +55,23 @@ suite("Stat Test Suite", () => {
 
     const posixRes = await stat(vscode.Uri.file(testFilePath), undefined, "linux");
     assert.ok(posixRes !== undefined);
-    assert.strictEqual(typeof posixRes.uid, "bigint");
-    assert.strictEqual(typeof posixRes.gid, "bigint");
+    assert.strictEqual(typeof posixRes.uid, "number");
+    assert.strictEqual(typeof posixRes.gid, "number");
   });
 
-  test("should resolve relative filePath for files inside workspace across platforms", async () => {
+  test("should resolve relative path for files inside workspace across platforms", async () => {
     const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
     assert.ok(workspaceFolder !== undefined);
 
     const workspaceFileUri = vscode.Uri.joinPath(workspaceFolder.uri, "src", "stat.ts");
     const winStat = await stat(workspaceFileUri, undefined, "win32");
-    assert.strictEqual(winStat?.filePath, "src\\stat.ts");
+    assert.strictEqual(winStat?.path, "src\\stat.ts");
 
     const linuxStat = await stat(workspaceFileUri, undefined, "linux");
-    assert.strictEqual(linuxStat?.filePath, "src/stat.ts");
+    assert.strictEqual(linuxStat?.path, "src/stat.ts");
 
     const darwinStat = await stat(workspaceFileUri, undefined, "darwin");
-    assert.strictEqual(darwinStat?.filePath, "src/stat.ts");
+    assert.strictEqual(darwinStat?.path, "src/stat.ts");
   });
 
   test("should get virtual file stats and handle zero timestamps gracefully", async () => {
@@ -134,15 +134,6 @@ suite("Stat Test Suite", () => {
           size: 0,
         },
       ],
-      [
-        "/fractional",
-        {
-          type: vscode.FileType.File,
-          ctime: 1_700_000_000_000.75,
-          mtime: 1_700_000_100_000.25,
-          size: 32,
-        },
-      ],
     ]);
 
     const logger = vscode.window.createOutputChannel("StatBar Test", { log: true });
@@ -150,41 +141,35 @@ suite("Stat Test Suite", () => {
     try {
       const fileStat = await stat(vscode.Uri.parse(`${scheme}:/file.txt`));
       assert.ok(fileStat !== undefined);
-      assert.strictEqual(fileStat.filePath, "/file.txt");
-      assert.strictEqual(fileStat.mode, 0o100600n);
-      assert.strictEqual(fileStat.size, 128n);
-      // VS Code defines `FileStat.ctime` as creation time, so it maps to `btimeNs` rather than POSIX `ctimeNs`.
-      assert.strictEqual(fileStat.btimeNs, 1_700_000_000_000_000_000n);
-      assert.strictEqual(fileStat.mtimeNs, 1_700_000_100_000_000_000n);
+      assert.strictEqual(fileStat.path, "/file.txt");
+      assert.strictEqual(fileStat.mode, 0o100600);
+      assert.strictEqual(fileStat.size, 128);
+      // VS Code defines `FileStat.ctime` as creation time, so it maps to `btime` rather than POSIX `ctime`.
+      assert.strictEqual(fileStat.btime, 1_700_000_000_000);
+      assert.strictEqual(fileStat.mtime, 1_700_000_100_000);
 
       const roStat = await stat(vscode.Uri.parse(`${scheme}:/readonly.txt`));
       assert.ok(roStat !== undefined);
-      assert.strictEqual(roStat.mode, 0o100400n);
-      assert.strictEqual(roStat.size, 64n);
-      assert.strictEqual(roStat.btimeNs, undefined);
-      assert.strictEqual(roStat.mtimeNs, undefined);
+      assert.strictEqual(roStat.mode, 0o100400);
+      assert.strictEqual(roStat.size, 64);
+      assert.strictEqual(roStat.btime, undefined);
+      assert.strictEqual(roStat.mtime, undefined);
 
       const dirStat = await stat(vscode.Uri.parse(`${scheme}:/dir`));
       assert.ok(dirStat !== undefined);
-      assert.strictEqual(dirStat.mode, 0o040700n);
+      assert.strictEqual(dirStat.mode, 0o040700);
 
       const roDirStat = await stat(vscode.Uri.parse(`${scheme}:/ro-dir`));
       assert.ok(roDirStat !== undefined);
-      assert.strictEqual(roDirStat.mode, 0o040500n);
+      assert.strictEqual(roDirStat.mode, 0o040500);
 
       const linkStat = await stat(vscode.Uri.parse(`${scheme}:/symlink`));
       assert.ok(linkStat !== undefined);
-      assert.strictEqual(linkStat.mode, 0o120700n);
+      assert.strictEqual(linkStat.mode, 0o120700);
 
       const unknownStat = await stat(vscode.Uri.parse(`${scheme}:/unknown`));
       assert.ok(unknownStat !== undefined);
       assert.strictEqual(unknownStat.mode, undefined);
-
-      const fractionalStat = await stat(vscode.Uri.parse(`${scheme}:/fractional`));
-      assert.ok(fractionalStat !== undefined);
-      assert.strictEqual(fractionalStat.btimeNs, 1_700_000_000_000_000_000n);
-      assert.strictEqual(fractionalStat.mtimeNs, 1_700_000_100_000_000_000n);
-      assert.strictEqual(fractionalStat.size, 32n);
 
       const missingStat = await stat(vscode.Uri.parse(`${scheme}:/missing.txt`), logger);
       assert.strictEqual(missingStat, undefined);
@@ -205,10 +190,10 @@ suite("Stat Test Suite", () => {
     const registration = registerVirtualFs(scheme, entries, { isReadonly: true });
     try {
       const fileStat = await stat(vscode.Uri.parse(`${scheme}:/file.txt`));
-      assert.strictEqual(fileStat?.mode, 0o100400n);
+      assert.strictEqual(fileStat?.mode, 0o100400);
 
       const dirStat = await stat(vscode.Uri.parse(`${scheme}:/dir`));
-      assert.strictEqual(dirStat?.mode, 0o040500n);
+      assert.strictEqual(dirStat?.mode, 0o040500);
     } finally {
       registration.dispose();
     }
@@ -217,10 +202,10 @@ suite("Stat Test Suite", () => {
   test("should get stats for a symbolic link", async () => {
     const res = await stat(vscode.Uri.file(symlinkPath));
     assert.ok(res !== undefined);
-    assert.strictEqual(res.filePath, vscode.Uri.file(symlinkPath).fsPath);
-    assert.strictEqual(res.symlinkTarget, symlinkTarget);
-    assert.strictEqual(typeof res.mode, "bigint");
-    assert.strictEqual((res.mode ?? 0n) & 0o170000n, 0o120000n);
+    assert.strictEqual(res.path, vscode.Uri.file(symlinkPath).fsPath);
+    assert.strictEqual(res.target, symlinkTarget);
+    assert.strictEqual(typeof res.mode, "number");
+    assert.strictEqual((res.mode ?? 0) & 0o170000, 0o120000);
   });
 
   test("should return undefined for non-existent file", async () => {

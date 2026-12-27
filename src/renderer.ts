@@ -29,12 +29,12 @@ export function renderTemplate(stats: Stats, template: string): string {
 
 export function renderTooltip(stats: Stats, platform: NodeJS.Platform = process.platform): vscode.MarkdownString {
   const pathEntries: readonly (readonly [label: string, value: string])[] =
-    stats.symlinkTarget !== undefined
+    stats.target !== undefined
       ? [
-          ["path", stats.filePath],
-          ["target", stats.symlinkTarget],
+          ["path", stats.path],
+          ["target", stats.target],
         ]
-      : [["path", stats.filePath]];
+      : [["path", stats.path]];
   const propertyRows = buildPropertyRows(stats, platform);
   const firstLabelLength = Math.max(
     ...pathEntries.map(([label]) => label.length),
@@ -55,7 +55,7 @@ function formatTemplateField(stats: Stats, field: string, modifier?: string): st
     case "mtime":
     case "ctime":
     case "btime":
-      return ifDefined(stats[`${field}Ns`], (ns) => formatTimestamp(ns, modifier ?? "datetime"));
+      return ifDefined(stats[field], (ms) => formatTimestamp(ms, modifier ?? "datetime"));
     default:
       return undefined;
   }
@@ -86,10 +86,10 @@ function buildPropertyRows(stats: Stats, platform: NodeJS.Platform): readonly Gr
       ["ino", stats.ino?.toString()],
       ["nlink", stats.nlink?.toString()],
     ],
-    [["atime", ifDefined(stats.atimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
-    [["mtime", ifDefined(stats.mtimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
-    [["ctime", ifDefined(stats.ctimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
-    [["btime", ifDefined(stats.btimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
+    [["atime", ifDefined(stats.atime, (ms) => formatTimestamp(ms, "datetime-offset"))]],
+    [["mtime", ifDefined(stats.mtime, (ms) => formatTimestamp(ms, "datetime-offset"))]],
+    [["ctime", ifDefined(stats.ctime, (ms) => formatTimestamp(ms, "datetime-offset"))]],
+    [["btime", ifDefined(stats.btime, (ms) => formatTimestamp(ms, "datetime-offset"))]],
   ];
 }
 

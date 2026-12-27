@@ -1,5 +1,3 @@
-const NS_PER_S = 1_000_000_000n;
-
 const TIMESTAMP_FORMATTERS = new Map<string, (date: Date) => string>([
   ["iso-8601", (date) => `${formatLocalDate(date)}T${formatLocalTime(date)}${formatTimezoneOffset(date)}`],
   ["iso-utc", (date) => `${formatUtcDate(date)}T${formatUtcTime(date)}Z`],
@@ -10,7 +8,7 @@ const TIMESTAMP_FORMATTERS = new Map<string, (date: Date) => string>([
 ]);
 
 export function formatTimestamp(
-  ns: bigint,
+  ms: number,
   format: "iso-8601" | "iso-utc" | "datetime" | "datetime-offset" | "date" | "time" | (string & {}) = "datetime",
 ): string | undefined {
   const formatter = TIMESTAMP_FORMATTERS.get(format);
@@ -18,12 +16,7 @@ export function formatTimestamp(
     return undefined;
   }
 
-  let seconds = ns / NS_PER_S;
-  if (ns % NS_PER_S < 0n) {
-    seconds -= 1n;
-  }
-
-  const date = new Date(Number(seconds) * 1000);
+  const date = new Date(ms);
   if (Number.isNaN(date.getTime())) {
     return undefined;
   }
