@@ -9,14 +9,12 @@
 
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "esModuleInterop": true,
     "isolatedModules": true,
+    "erasableSyntaxOnly": true,
 
     "strict": true,
-    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
     "noImplicitReturns": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
 
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,

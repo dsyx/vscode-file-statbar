@@ -29,30 +29,52 @@
     "enabled": true,
     "rules": {
       "correctness": {
-        "noUnusedImports": "warn",
-        "noUnusedVariables": "warn"
+        "noUnusedFunctionParameters": "error",
+        "noUnusedImports": "error",
+        "noUnusedPrivateClassMembers": "error",
+        "noUnusedVariables": "error"
       },
       "performance": {
-        "noDelete": "warn"
+        "noDelete": "error"
       },
       "preset": "recommended",
       "style": {
-        "useBlockStatements": "warn",
-        "useConst": "warn",
-        "useImportType": "warn",
+        "noNonNullAssertion": "error",
+        "useBlockStatements": "error",
+        "useConsistentArrayType": "error",
+        "useConst": "error",
+        "useExportType": "error",
+        "useImportType": "error",
         "useNamingConvention": {
-          "level": "warn",
+          "level": "error",
           "options": {
             "strictCase": false
           }
         },
-        "useThrowOnlyError": "warn"
+        "useNodejsImportProtocol": "error",
+        "useThrowOnlyError": "error"
       },
       "suspicious": {
-        "noDoubleEquals": "warn"
+        "noConsole": "error",
+        "noDoubleEquals": "error",
+        "noExplicitAny": "error",
+        "noFallthroughSwitchClause": "error",
+        "noVar": "error"
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["esbuild.js"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    }
+  ],
   "vcs": {
     "clientKind": "git",
     "enabled": true,
