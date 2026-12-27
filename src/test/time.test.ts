@@ -24,6 +24,15 @@ suite("Timestamp Formatter Test Suite", () => {
     assert.strictEqual(formatTimestamp(fixedNs, "datetime"), "2026-10-29 13:59:26");
   });
 
+  test("should format local datetime with colon-separated offset", () => {
+    const formatted = formatTimestamp(fixedNs, "datetime-offset");
+    assert.ok(formatted !== undefined);
+    assert.match(formatted, /^2026-10-29 13:59:26 [+-]\d{2}:\d{2}$/);
+    // Guard against formatting JS `-0` UTC offset as `-00:00`.
+    assert.ok(!formatted.endsWith("-00:00"));
+    assert.strictEqual(formatTimestamp(10n ** 30n, "datetime-offset"), undefined);
+  });
+
   test("should format local date and time presets", () => {
     assert.strictEqual(formatTimestamp(fixedNs, "date"), "2026-10-29");
     assert.strictEqual(formatTimestamp(fixedNs, "time"), "13:59:26");

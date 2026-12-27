@@ -47,6 +47,8 @@ suite("Renderer Test Suite", () => {
       "-rw-r--r-- | -rw-r--r-- | 100644 | 1178 B | 1178 B | 1.18 kB | 1.15 KiB | - | 2026-10-29 | 14:00:00 | 2026-10-01 08:30:00",
     );
 
+    assert.match(renderTemplate(sampleDirStats, "{mtime:datetime-offset}"), /^2026-11-04 11:52:57 [+-]\d{2}:\d{2}$/);
+
     assert.strictEqual(renderTemplate(sampleDirStats, "{{mode}} {{{mode}}}"), "{mode} {drwxr-xr-x}");
     assert.strictEqual(renderTemplate(sampleDirStats, "{{ {mode} | {size:iec} }}"), "{ drwxr-xr-x | 80 B }");
     assert.strictEqual(renderTemplate(sampleDirStats, "{{ {mode} | {{size}} }}"), "{ drwxr-xr-x | {size} }");

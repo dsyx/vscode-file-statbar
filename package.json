@@ -56,7 +56,7 @@
         "file-statbar.template": {
           "type": "string",
           "default": "[ {mode} | {size:iec} | {mtime} (M) ]",
-          "markdownDescription": "Status bar display template. Placeholders: `{mode[:s|b|o|d|x|X]}`, `{size[:bytes|si|iec]}`, `{atime|mtime|ctime|btime[:iso-8601|iso-utc|datetime|date|time]}`. Escape literal braces with `{{` and `}}`."
+          "markdownDescription": "Status bar display template. Placeholders: `{mode[:s|b|o|d|x|X]}`, `{size[:bytes|si|iec]}`, `{atime|mtime|ctime|btime[:iso-8601|iso-utc|datetime|datetime-offset|date|time]}`. Escape literal braces with `{{` and `}}`."
         },
         "file-statbar.position": {
           "type": "string",

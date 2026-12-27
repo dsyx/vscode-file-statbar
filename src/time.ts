@@ -4,6 +4,7 @@ const TIMESTAMP_FORMATTERS = new Map<string, (date: Date, nanoseconds: number) =
   ["iso-8601", (date) => `${formatLocalDate(date)}T${formatLocalTime(date)}${formatTimezoneOffset(date)}`],
   ["iso-utc", (date) => `${formatUtcDate(date)}T${formatUtcTime(date)}Z`],
   ["datetime", (date) => `${formatLocalDate(date)} ${formatLocalTime(date)}`],
+  ["datetime-offset", (date) => `${formatLocalDate(date)} ${formatLocalTime(date)} ${formatTimezoneOffset(date)}`],
   ["date", formatLocalDate],
   ["time", formatLocalTime],
   [
@@ -15,7 +16,15 @@ const TIMESTAMP_FORMATTERS = new Map<string, (date: Date, nanoseconds: number) =
 
 export function formatTimestamp(
   ns: bigint,
-  format: "iso-8601" | "iso-utc" | "datetime" | "date" | "time" | "gnu-full-iso" | (string & {}) = "datetime",
+  format:
+    | "iso-8601"
+    | "iso-utc"
+    | "datetime"
+    | "datetime-offset"
+    | "date"
+    | "time"
+    | "gnu-full-iso"
+    | (string & {}) = "datetime",
 ): string | undefined {
   const formatter = TIMESTAMP_FORMATTERS.get(format);
   if (!formatter) {

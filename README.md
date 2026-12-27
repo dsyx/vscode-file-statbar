@@ -66,13 +66,14 @@ Placeholders use `{<field>}` or `{<field>:<modifier>}` to display file attribute
 
 Supported modifiers via `:<modifier>` (default: `datetime`):
 
-| Modifier   | Description                                            | Example                     |
-| :--------- | :----------------------------------------------------- | :-------------------------- |
-| `iso-8601` | ISO 8601 extended local date-time (`±HH:MM` offset)    | `2026-11-05T14:30:45+08:00` |
-| `iso-utc`  | ISO 8601 extended UTC date-time (`Z` suffix)           | `2026-11-05T06:30:45Z`      |
-| `datetime` | Local date and time (`YYYY-MM-DD HH:MM:SS`, no offset) | `2026-11-05 14:30:45`       |
-| `date`     | Local calendar date (`YYYY-MM-DD`)                     | `2026-11-05`                |
-| `time`     | Local 24-hour wall-clock time (`HH:MM:SS`)             | `14:30:45`                  |
+| Modifier          | Description                                            | Example                      |
+| :---------------- | :----------------------------------------------------- | :--------------------------- |
+| `iso-8601`        | ISO 8601 extended local date-time (`±HH:MM` offset)    | `2026-11-05T14:30:45+08:00`  |
+| `iso-utc`         | ISO 8601 extended UTC date-time (`Z` suffix)           | `2026-11-05T06:30:45Z`       |
+| `datetime`        | Local date and time (`YYYY-MM-DD HH:MM:SS`, no offset) | `2026-11-05 14:30:45`        |
+| `datetime-offset` | Local date and time with offset (`±HH:MM`)             | `2026-11-05 14:30:45 +08:00` |
+| `date`            | Local calendar date (`YYYY-MM-DD`)                     | `2026-11-05`                 |
+| `time`            | Local 24-hour wall-clock time (`HH:MM:SS`)             | `14:30:45`                   |
 
 ## Commands
 
