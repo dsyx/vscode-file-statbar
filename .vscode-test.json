@@ -1,8 +1,8 @@
 {
-	"version": "1.85.0",
-	"files": "out/test/**/*.test.js",
-	"workspaceFolder": ".",
-	"mocha": {
-		"timeout": 10000
-	}
+  "version": "1.85.0",
+  "files": "out/test/**/*.test.js",
+  "workspaceFolder": ".",
+  "mocha": {
+    "timeout": 10000
+  }
 }

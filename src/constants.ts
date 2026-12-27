@@ -1,7 +1,7 @@
 // Extension metadata
 export const EXTENSION = {
-	name: 'file-statbar',
-	displayName: 'File StatBar',
+  name: "file-statbar",
+  displayName: "File StatBar",
 } as const;
 
 // POSIX file type constants

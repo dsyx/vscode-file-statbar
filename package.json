@@ -1,110 +1,110 @@
 {
-	"name": "file-statbar",
-	"displayName": "File StatBar",
-	"version": "0.2.0",
-	"description": "File stats at a glance in your status bar.",
-	"categories": [
-		"Other"
-	],
-	"keywords": [
-		"file attributes",
-		"file info",
-		"file metadata",
-		"file mode",
-		"file permissions",
-		"file properties",
-		"file size",
-		"file stat",
-		"status bar"
-	],
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/dsyx/vscode-file-statbar.git"
-	},
-	"license": "MIT",
-	"author": {
-		"name": "Yaoxing Shan",
-		"url": "https://github.com/dsyx"
-	},
-	"publisher": "dsyx",
-	"main": "./dist/extension.js",
-	"scripts": {
-		"build": "pnpm clean && node esbuild.js --production",
-		"changelog": "git-cliff -o CHANGELOG.md",
-		"check": "biome check . && tsc --noEmit",
-		"check:write": "biome check --write .",
-		"clean": "node -e \"['dist', 'out'].forEach(d => require('node:fs').rmSync(d, { recursive: true, force: true }))\"",
-		"package": "pnpm check && pnpm build && vsce package --no-dependencies -o dist",
-		"release:ovsx": "ovsx publish --packagePath",
-		"release:vsce": "vsce publish --packagePath",
-		"test": "pnpm build && tsc -p . && vscode-test",
-		"watch": "pnpm run \"/^watch:.*/\"",
-		"watch:esbuild": "node esbuild.js --watch",
-		"watch:tsc": "tsc --noEmit --watch"
-	},
-	"contributes": {
-		"commands": [
-			{
-				"category": "File StatBar",
-				"command": "file-statbar.refresh",
-				"title": "Refresh"
-			}
-		],
-		"configuration": {
-			"title": "File StatBar",
-			"properties": {
-				"file-statbar.template": {
-					"type": "string",
-					"default": "[ {mode} | {size:iec} | {mtime} (M) ]",
-					"markdownDescription": "Status bar display template. Placeholders: `{mode[:s|b|o|d|x|X]}`, `{size[:bytes|si|iec]}`, `{atime|mtime|ctime|btime[:iso-8601|iso-utc|datetime|date|time]}`. Escape literal braces with `{{` and `}}`."
-				},
-				"file-statbar.position": {
-					"type": "string",
-					"enum": [
-						"left",
-						"right"
-					],
-					"default": "right",
-					"description": "Status bar position."
-				},
-				"file-statbar.priority": {
-					"type": "number",
-					"default": 1024,
-					"description": "Status bar priority (higher values place item closer to center)."
-				}
-			}
-		}
-	},
-	"activationEvents": [
-		"onStartupFinished"
-	],
-	"devDependencies": {
-		"@biomejs/biome": "2.6.12",
-		"@types/mocha": "^10.0.10",
-		"@types/node": "^18.0.0",
-		"@types/vscode": "~1.85.0",
-		"@vscode/test-cli": "^0.0.15",
-		"@vscode/test-electron": "^3.0.0",
-		"@vscode/vsce": "^4.1.1",
-		"esbuild": "^0.28.1",
-		"git-cliff": "^2.14.2",
-		"ovsx": "^1.5.0",
-		"typescript": "^7.0.0"
-	},
-	"engines": {
-		"vscode": "^1.85.0"
-	},
-	"devEngines": {
-		"packageManager": {
-			"name": "pnpm",
-			"version": "^11.0.0",
-			"onFail": "download"
-		},
-		"runtime": {
-			"name": "node",
-			"version": "^24.0.0",
-			"onFail": "download"
-		}
-	},
-	"icon": "images/icon.png"
+  "name": "file-statbar",
+  "displayName": "File StatBar",
+  "version": "0.2.0",
+  "description": "File stats at a glance in your status bar.",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "file attributes",
+    "file info",
+    "file metadata",
+    "file mode",
+    "file permissions",
+    "file properties",
+    "file size",
+    "file stat",
+    "status bar"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dsyx/vscode-file-statbar.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Yaoxing Shan",
+    "url": "https://github.com/dsyx"
+  },
+  "publisher": "dsyx",
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "pnpm clean && node esbuild.js --production",
+    "changelog": "git-cliff -o CHANGELOG.md",
+    "check": "biome check . && tsc --noEmit",
+    "check:write": "biome check --write .",
+    "clean": "node -e \"['dist', 'out'].forEach(d => require('node:fs').rmSync(d, { recursive: true, force: true }))\"",
+    "package": "pnpm check && pnpm build && vsce package --no-dependencies -o dist",
+    "release:ovsx": "ovsx publish --packagePath",
+    "release:vsce": "vsce publish --packagePath",
+    "test": "pnpm build && tsc -p . && vscode-test",
+    "watch": "pnpm run \"/^watch:.*/\"",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "category": "File StatBar",
+        "command": "file-statbar.refresh",
+        "title": "Refresh"
+      }
+    ],
+    "configuration": {
+      "title": "File StatBar",
+      "properties": {
+        "file-statbar.template": {
+          "type": "string",
+          "default": "[ {mode} | {size:iec} | {mtime} (M) ]",
+          "markdownDescription": "Status bar display template. Placeholders: `{mode[:s|b|o|d|x|X]}`, `{size[:bytes|si|iec]}`, `{atime|mtime|ctime|btime[:iso-8601|iso-utc|datetime|date|time]}`. Escape literal braces with `{{` and `}}`."
+        },
+        "file-statbar.position": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "default": "right",
+          "description": "Status bar position."
+        },
+        "file-statbar.priority": {
+          "type": "number",
+          "default": 1024,
+          "description": "Status bar priority (higher values place item closer to center)."
+        }
+      }
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^18.0.0",
+    "@types/vscode": "~1.85.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.1",
+    "git-cliff": "^2.14.2",
+    "ovsx": "^1.5.0",
+    "typescript": "^7.0.0"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.0.0",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0",
+      "onFail": "download"
+    }
+  },
+  "icon": "images/icon.png"
 }
