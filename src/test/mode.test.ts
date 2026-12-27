@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { formatFileType, formatMode, formatPermissions } from "../mode.ts";
+import { formatMode } from "../mode.ts";
 
 suite("Mode Formatter Test Suite", () => {
   test("should format regular file symbolic permissions", () => {
@@ -48,32 +48,5 @@ suite("Mode Formatter Test Suite", () => {
     assert.strictEqual(formatMode(0o000755n, "x"), "01ed");
     assert.strictEqual(formatMode(0o000755n, "X"), "01ED");
     assert.strictEqual(formatMode(0o100644n, "invalid"), undefined);
-  });
-
-  test("should format file types and fallback to ? for unknown S_IFMT", () => {
-    assert.strictEqual(formatFileType(0o100644n), "regular file");
-    assert.strictEqual(formatFileType(0o040755n), "directory");
-    assert.strictEqual(formatFileType(0o120777n), "symbolic link");
-    assert.strictEqual(formatFileType(0o140755n), "socket");
-    assert.strictEqual(formatFileType(0o010644n), "fifo");
-    assert.strictEqual(formatFileType(0o060660n), "block device");
-    assert.strictEqual(formatFileType(0o020666n), "char device");
-    assert.strictEqual(formatFileType(0o000755n), "?");
-  });
-
-  test("should format symbolic and 4-digit octal permissions including special bits", () => {
-    assert.strictEqual(formatPermissions(0o040755n), "rwxr-xr-x");
-    assert.strictEqual(formatPermissions(0o040755n, "s"), "rwxr-xr-x");
-    assert.strictEqual(formatPermissions(0o040755n, "o"), "0755");
-    assert.strictEqual(formatPermissions(0o100644n, "s"), "rw-r--r--");
-    assert.strictEqual(formatPermissions(0o100644n, "o"), "0644");
-    assert.strictEqual(formatPermissions(0o104755n, "s"), "rwsr-xr-x");
-    assert.strictEqual(formatPermissions(0o104755n, "o"), "4755");
-    assert.strictEqual(formatPermissions(0o102745n, "s"), "rwxr-Sr-x");
-    assert.strictEqual(formatPermissions(0o102745n, "o"), "2745");
-    assert.strictEqual(formatPermissions(0o041777n, "s"), "rwxrwxrwt");
-    assert.strictEqual(formatPermissions(0o041777n, "o"), "1777");
-    assert.strictEqual(formatPermissions(0o047000n, "s"), "--S--S--T");
-    assert.strictEqual(formatPermissions(0o047000n, "o"), "7000");
   });
 });

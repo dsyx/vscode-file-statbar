@@ -1,9 +1,8 @@
 import * as vscode from "vscode";
 import { formatDevice } from "./dev.ts";
-import { formatFileType, formatMode, formatPermissions } from "./mode.ts";
+import { formatMode } from "./mode.ts";
 import { formatPath } from "./path.ts";
 import { formatSize } from "./size.ts";
-import { measureTextWidth } from "./text.ts";
 import { formatTimestamp } from "./time.ts";
 import type { Stats } from "./types.ts";
 
@@ -15,7 +14,6 @@ const TEMPLATE_TOKEN_PATTERN = /\{\{|\}\}|\{([^{}]*)\}/g;
 const FIELD_PATTERN = /^([a-zA-Z]+)(?::(.+))?$/;
 
 const COLUMN_GAP = 2;
-const FIRST_LABEL_LENGTH = 5;
 const MAX_LINE_WIDTH = 80;
 
 export function renderTemplate(stats: Stats, template: string): string {
@@ -30,9 +28,21 @@ export function renderTemplate(stats: Stats, template: string): string {
 }
 
 export function renderTooltip(stats: Stats, platform: NodeJS.Platform = process.platform): vscode.MarkdownString {
-  const fileLines = formatFileLines(stats.filePath, stats.symlinkTarget);
-  const propertyLines = formatGrid(buildPropertyRows(stats, platform));
-  return new vscode.MarkdownString().appendCodeblock(`${fileLines}\n${propertyLines}`, "text");
+  const pathEntries: readonly (readonly [label: string, value: string])[] =
+    stats.symlinkTarget !== undefined
+      ? [
+          ["path", stats.filePath],
+          ["target", stats.symlinkTarget],
+        ]
+      : [["path", stats.filePath]];
+  const propertyRows = buildPropertyRows(stats, platform);
+  const firstLabelLength = Math.max(
+    ...pathEntries.map(([label]) => label.length),
+    ...propertyRows.map(([first]) => first[0].length),
+  );
+  const pathLines = pathEntries.map(([label, value]) => formatPathEntry(label, value, firstLabelLength));
+  const propertyLines = formatGrid(propertyRows, firstLabelLength);
+  return new vscode.MarkdownString().appendCodeblock([...pathLines, propertyLines].join("\n"), "text");
 }
 
 function formatTemplateField(stats: Stats, field: string, modifier?: string): string | undefined {
@@ -51,62 +61,40 @@ function formatTemplateField(stats: Stats, field: string, modifier?: string): st
   }
 }
 
-function formatFileLines(filePath: string, symlinkTarget?: string): string {
-  const prefix = `${"file".padStart(FIRST_LABEL_LENGTH, " ")}: `;
-  const prefixWidth = measureTextWidth(prefix);
-  const availableWidth = MAX_LINE_WIDTH - prefixWidth;
-  const indent = " ".repeat(prefixWidth);
-
-  let value: string;
-  if (symlinkTarget === undefined) {
-    value = formatPath(filePath, availableWidth, "wrap")?.join(`\n${indent}`) ?? "";
-  } else {
-    const link = `${filePath} -> ${symlinkTarget}`;
-    if (measureTextWidth(link) <= availableWidth) {
-      value = link;
-    } else {
-      const arrow = "-> ";
-      const arrowWidth = measureTextWidth(arrow);
-      const targetIndent = `${indent}${" ".repeat(arrowWidth)}`;
-      const source = formatPath(filePath, availableWidth, "wrap")?.join(`\n${indent}`) ?? "";
-      const target = formatPath(symlinkTarget, availableWidth - arrowWidth, "wrap")?.join(`\n${targetIndent}`) ?? "";
-      value = `${source}\n${indent}${arrow}${target}`;
-    }
-  }
-
-  return `${prefix}${value}`;
+function formatPathEntry(label: string, value: string, labelLength: number): string {
+  const prefix = `${label.padStart(labelLength, " ")}: `;
+  const availableWidth = MAX_LINE_WIDTH - prefix.length;
+  const indent = " ".repeat(prefix.length);
+  const formatted = formatPath(value, availableWidth, "wrap")?.join(`\n${indent}`) ?? "";
+  return `${prefix}${formatted}`;
 }
 
 function buildPropertyRows(stats: Stats, platform: NodeJS.Platform): readonly GridRow[] {
   return [
     [
-      ["dev", ifDefined(stats.dev, (dev) => formatDevice(dev, platform))],
-      ["ino", stats.ino?.toString()],
-      ["nlink", stats.nlink?.toString()],
-    ],
-    [
-      ["mode", ifDefined(stats.mode, (mode) => `${formatMode(mode, "o")} (${formatMode(mode, "s")})`)],
-      ["type", ifDefined(stats.mode, formatFileType)],
-      ["perm", ifDefined(stats.mode, (mode) => `${formatPermissions(mode, "o")} (${formatPermissions(mode, "s")})`)],
-    ],
-    [
-      ["uid", stats.uid?.toString()],
-      ["gid", stats.gid?.toString()],
-    ],
-    [
       ["size", ifDefined(stats.size, (size) => `${size} (${formatSize(size, "iec")})`)],
       ["blocks", stats.blocks?.toString()],
       ["blksize", stats.blksize?.toString()],
     ],
-    [["atime", ifDefined(stats.atimeNs, (ns) => formatTimestamp(ns, "gnu-full-iso"))]],
-    [["mtime", ifDefined(stats.mtimeNs, (ns) => formatTimestamp(ns, "gnu-full-iso"))]],
-    [["ctime", ifDefined(stats.ctimeNs, (ns) => formatTimestamp(ns, "gnu-full-iso"))]],
-    [["btime", ifDefined(stats.btimeNs, (ns) => formatTimestamp(ns, "gnu-full-iso"))]],
+    [
+      ["mode", ifDefined(stats.mode, (mode) => `${formatMode(mode, "o")} (${formatMode(mode, "s")})`)],
+      ["uid", stats.uid?.toString()],
+      ["gid", stats.gid?.toString()],
+    ],
+    [
+      ["dev", ifDefined(stats.dev, (dev) => formatDevice(dev, platform))],
+      ["ino", stats.ino?.toString()],
+      ["nlink", stats.nlink?.toString()],
+    ],
+    [["atime", ifDefined(stats.atimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
+    [["mtime", ifDefined(stats.mtimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
+    [["ctime", ifDefined(stats.ctimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
+    [["btime", ifDefined(stats.btimeNs, (ns) => formatTimestamp(ns, "datetime-offset"))]],
   ];
 }
 
-function formatGrid(rows: readonly GridRow[]): string {
-  const labelLengths = [FIRST_LABEL_LENGTH];
+function formatGrid(rows: readonly GridRow[], firstLabelLength: number): string {
+  const labelLengths = [firstLabelLength];
   const valueLengths: number[] = [];
 
   for (const row of rows) {

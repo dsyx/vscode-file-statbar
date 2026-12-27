@@ -65,26 +65,23 @@ suite("Timestamp Formatter Test Suite", () => {
     assert.strictEqual(formatTimestamp(-(10n ** 30n), "iso-utc"), undefined);
     assert.strictEqual(formatTimestamp(10n ** 30n, "gnu-full-iso"), undefined);
 
-    for (const format of ["", "invalid", "iso-datetime", "iso-date", "iso-time", "full-iso", "iso-long", "%F"]) {
+    for (const format of [
+      "",
+      "invalid",
+      "iso-datetime",
+      "iso-date",
+      "iso-time",
+      "gnu-full-iso",
+      "full-iso",
+      "iso-long",
+      "%F",
+    ]) {
       assert.strictEqual(formatTimestamp(fixedNs, format), undefined, format);
     }
   });
 
-  test("should format gnu-full-iso nanosecond timestamps and pre-epoch sub-second values cleanly", () => {
-    const baseSec = BigInt(Math.floor(fixedDate.getTime() / 1000));
-    const ns = baseSec * 1_000_000_000n + 44n;
-    const formattedNs = formatTimestamp(ns, "gnu-full-iso");
-    assert.ok(formattedNs !== undefined);
-    assert.match(formattedNs, /^2026-10-29 13:59:26\.000000044 [+-]\d{4}$/);
-
-    const formattedMs = formatTimestamp(fixedNs, "gnu-full-iso");
-    assert.ok(formattedMs !== undefined);
-    assert.match(formattedMs, /^2026-10-29 13:59:26\.557000000 [+-]\d{4}$/);
-
-    // Negative sub-second timestamp adjustment (-0.000000001s -> 1969-12-31 23:59:59.999999999 UTC).
+  test("should adjust pre-epoch negative sub-second timestamps cleanly", () => {
+    // Negative sub-second timestamp adjustment (-0.000000001s -> 1969-12-31 23:59:59 UTC).
     assert.strictEqual(formatTimestamp(-1n, "iso-utc"), "1969-12-31T23:59:59Z");
-    const preEpoch = formatTimestamp(-1n, "gnu-full-iso");
-    assert.ok(preEpoch !== undefined);
-    assert.match(preEpoch, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:59\.999999999 [+-]\d{4}$/);
   });
 });
