@@ -3,12 +3,14 @@ import * as vscode from "vscode";
 import * as constants from "./constants.ts";
 import type { Stats } from "./types.ts";
 
+const WINDOWS_DRIVE_PATTERN = /^[a-z](?=:)/;
+
 export async function stat(
   uri: vscode.Uri,
   logger?: vscode.LogOutputChannel,
   platform: NodeJS.Platform = process.platform,
 ): Promise<Stats | undefined> {
-  return uri.scheme === "file" ? statLocal(uri, logger, platform) : statVirtual(uri, logger, platform);
+  return uri.scheme === "file" ? statLocal(uri, logger, platform) : statVirtual(uri, logger);
 }
 
 async function statLocal(
@@ -31,7 +33,7 @@ async function statLocal(
     }
 
     return {
-      path: resolvePath(uri, platform),
+      path: resolveLocalPath(uri, platform),
       target,
       size: Number(stats.size),
       blocks: Number(stats.blocks),
@@ -53,11 +55,7 @@ async function statLocal(
   }
 }
 
-async function statVirtual(
-  uri: vscode.Uri,
-  logger: vscode.LogOutputChannel | undefined,
-  platform: NodeJS.Platform,
-): Promise<Stats | undefined> {
+async function statVirtual(uri: vscode.Uri, logger: vscode.LogOutputChannel | undefined): Promise<Stats | undefined> {
   try {
     const stats = await vscode.workspace.fs.stat(uri);
     // `workspace.fs.stat()` does not inject `FilePermission.Readonly` when a readonly provider omits `permissions`.
@@ -75,7 +73,7 @@ async function statVirtual(
     }
 
     return {
-      path: resolvePath(uri, platform),
+      path: vscode.workspace.getWorkspaceFolder(uri) ? vscode.workspace.asRelativePath(uri) : uri.path,
       size: stats.size,
       mode,
       mtime: stats.mtime > 0 ? stats.mtime : undefined,
@@ -87,10 +85,10 @@ async function statVirtual(
   }
 }
 
-function resolvePath(uri: vscode.Uri, platform: NodeJS.Platform): string {
+function resolveLocalPath(uri: vscode.Uri, platform: NodeJS.Platform): string {
   if (vscode.workspace.getWorkspaceFolder(uri)) {
     const relativePath = vscode.workspace.asRelativePath(uri);
-    return uri.scheme === "file" && platform === "win32" ? relativePath.replaceAll("/", "\\") : relativePath;
+    return platform === "win32" ? relativePath.replaceAll("/", "\\") : relativePath;
   }
-  return uri.scheme === "file" ? uri.fsPath : uri.path;
+  return platform === "win32" ? uri.fsPath.replace(WINDOWS_DRIVE_PATTERN, (drive) => drive.toUpperCase()) : uri.fsPath;
 }

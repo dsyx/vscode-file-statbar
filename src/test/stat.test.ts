@@ -34,10 +34,15 @@ suite("Stat Test Suite", () => {
     await fs.rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
+  const expectedFsPath = (filePath: string, platform: NodeJS.Platform = process.platform): string => {
+    const { fsPath } = vscode.Uri.file(filePath);
+    return platform === "win32" ? fsPath.replace(/^[a-z](?=:)/, (drive) => drive.toUpperCase()) : fsPath;
+  };
+
   test("should get accurate stats for a regular file (file Uri)", async () => {
     const res = await stat(vscode.Uri.file(testFilePath));
     assert.ok(res !== undefined);
-    assert.strictEqual(res.path, vscode.Uri.file(testFilePath).fsPath);
+    assert.strictEqual(res.path, expectedFsPath(testFilePath));
     assert.strictEqual(res.size, 20);
     assert.strictEqual(typeof res.mode, "number");
     assert.strictEqual((res.mode ?? 0) & 0o170000, 0o100000);
@@ -50,11 +55,16 @@ suite("Stat Test Suite", () => {
 
     const winRes = await stat(vscode.Uri.file(testFilePath), undefined, "win32");
     assert.ok(winRes !== undefined);
+    assert.strictEqual(winRes.path, expectedFsPath(testFilePath, "win32"));
+    if (process.platform === "win32") {
+      assert.match(winRes.path, /^[A-Z]:\\/);
+    }
     assert.strictEqual(winRes.uid, undefined);
     assert.strictEqual(winRes.gid, undefined);
 
     const posixRes = await stat(vscode.Uri.file(testFilePath), undefined, "linux");
     assert.ok(posixRes !== undefined);
+    assert.strictEqual(posixRes.path, vscode.Uri.file(testFilePath).fsPath);
     assert.strictEqual(typeof posixRes.uid, "number");
     assert.strictEqual(typeof posixRes.gid, "number");
   });
@@ -202,7 +212,7 @@ suite("Stat Test Suite", () => {
   test("should get stats for a symbolic link", async () => {
     const res = await stat(vscode.Uri.file(symlinkPath));
     assert.ok(res !== undefined);
-    assert.strictEqual(res.path, vscode.Uri.file(symlinkPath).fsPath);
+    assert.strictEqual(res.path, expectedFsPath(symlinkPath));
     assert.strictEqual(res.target, symlinkTarget);
     assert.strictEqual(typeof res.mode, "number");
     assert.strictEqual((res.mode ?? 0) & 0o170000, 0o120000);
