@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import { EXTENSION } from "./constants.js";
-import { stat } from "./stat.js";
-import { StatBar } from "./statBar.js";
-import type { Config } from "./types.js";
+import { EXTENSION } from "./constants.ts";
+import { stat } from "./stat.ts";
+import { StatBar } from "./statBar.ts";
+import type { Config } from "./types.ts";
 
 const COMMAND_REFRESH = `${EXTENSION.name}.refresh`;
 const DEFAULT_CONFIG: Config = {

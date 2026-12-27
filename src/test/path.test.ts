@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { formatPath } from "../path.js";
-import { measureTextWidth } from "../text.js";
+import { formatPath } from "../path.ts";
+import { measureTextWidth } from "../text.ts";
 
 suite("Path Formatter Test Suite", () => {
   const maxWidth = 73;

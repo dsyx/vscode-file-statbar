@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import * as vscode from "vscode";
-import { renderTemplate, renderTooltip } from "../renderer.js";
-import { measureTextWidth } from "../text.js";
-import type { Stats } from "../types.js";
+import { renderTemplate, renderTooltip } from "../renderer.ts";
+import { measureTextWidth } from "../text.ts";
+import type { Stats } from "../types.ts";
 
 suite("Renderer Test Suite", () => {
   const fixedDate = new Date(2026, 10, 4, 11, 52, 57);

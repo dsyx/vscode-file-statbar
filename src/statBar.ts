@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import { EXTENSION } from "./constants.js";
-import { renderTemplate, renderTooltip } from "./renderer.js";
-import type { Config, Stats } from "./types.js";
+import { EXTENSION } from "./constants.ts";
+import { renderTemplate, renderTooltip } from "./renderer.ts";
+import type { Config, Stats } from "./types.ts";
 
 const STATUS_BAR_ID = `${EXTENSION.name}.item`;
 

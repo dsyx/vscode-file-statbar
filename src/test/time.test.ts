@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { formatTimestamp } from "../time.js";
+import { formatTimestamp } from "../time.ts";
 
 suite("Timestamp Formatter Test Suite", () => {
   const toNs = (date: Date): bigint => BigInt(date.getTime()) * 1_000_000n;

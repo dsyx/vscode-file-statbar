@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as vscode from "vscode";
-import * as constants from "./constants.js";
-import type { Stats } from "./types.js";
+import * as constants from "./constants.ts";
+import type { Stats } from "./types.ts";
 
 const NS_PER_MS = 1_000_000n;
 

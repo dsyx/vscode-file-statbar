@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { formatSize } from "../size.js";
+import { formatSize } from "../size.ts";
 
 suite("Size Formatter Test Suite", () => {
   test("should format raw bytes by default and explicitly", () => {

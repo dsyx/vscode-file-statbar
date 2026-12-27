@@ -9,6 +9,7 @@
 
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "rewriteRelativeImportExtensions": true,
     "isolatedModules": true,
     "erasableSyntaxOnly": true,
 

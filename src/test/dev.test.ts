@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { formatDevice } from "../dev.js";
+import { formatDevice } from "../dev.ts";
 
 suite("Device Formatter Test Suite", () => {
   test("should format Linux 64-bit device numbers with major/minor", () => {

@@ -1,11 +1,11 @@
 import * as vscode from "vscode";
-import { formatDevice } from "./dev.js";
-import { formatFileType, formatMode, formatPermissions } from "./mode.js";
-import { formatPath } from "./path.js";
-import { formatSize } from "./size.js";
-import { measureTextWidth } from "./text.js";
-import { formatTimestamp } from "./time.js";
-import type { Stats } from "./types.js";
+import { formatDevice } from "./dev.ts";
+import { formatFileType, formatMode, formatPermissions } from "./mode.ts";
+import { formatPath } from "./path.ts";
+import { formatSize } from "./size.ts";
+import { measureTextWidth } from "./text.ts";
+import { formatTimestamp } from "./time.ts";
+import type { Stats } from "./types.ts";
 
 type GridCell = readonly [label: string, value: string | undefined];
 type GridRow = readonly GridCell[];

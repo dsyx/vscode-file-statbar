@@ -1,4 +1,4 @@
-import * as constants from "./constants.js";
+import * as constants from "./constants.ts";
 
 const PERMISSIONS_MASK =
   constants.S_ISUID | constants.S_ISGID | constants.S_ISVTX | constants.S_IRWXU | constants.S_IRWXG | constants.S_IRWXO;

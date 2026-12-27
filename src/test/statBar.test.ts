@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as vscode from "vscode";
-import { StatBar } from "../statBar.js";
-import type { Config, Stats } from "../types.js";
+import { StatBar } from "../statBar.ts";
+import type { Config, Stats } from "../types.ts";
 
 suite("StatBar Test Suite", () => {
   const toNs = (date: Date): bigint => BigInt(date.getTime()) * 1_000_000n;

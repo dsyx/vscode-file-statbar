@@ -3,8 +3,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { StatBar } from "../statBar.js";
-import { registerVirtualFs } from "./virtualFs.js";
+import type { StatBar } from "../statBar.ts";
+import { registerVirtualFs } from "./virtualFs.ts";
 
 const POLL_INTERVAL_MS = 15;
 const POLL_TIMEOUT_MS = 4000;

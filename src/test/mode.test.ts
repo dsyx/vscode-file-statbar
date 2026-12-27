@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { formatFileType, formatMode, formatPermissions } from "../mode.js";
+import { formatFileType, formatMode, formatPermissions } from "../mode.ts";
 
 suite("Mode Formatter Test Suite", () => {
   test("should format regular file symbolic permissions", () => {

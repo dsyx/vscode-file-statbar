@@ -3,8 +3,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { stat } from "../stat.js";
-import { registerVirtualFs } from "./virtualFs.js";
+import { stat } from "../stat.ts";
+import { registerVirtualFs } from "./virtualFs.ts";
 
 suite("Stat Test Suite", () => {
   let tempDir: string;

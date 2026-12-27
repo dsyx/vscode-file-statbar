@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { measureTextWidth, truncateText } from "../text.js";
+import { measureTextWidth, truncateText } from "../text.ts";
 
 suite("Text Utility Test Suite", () => {
   test("should measure ASCII, wide, single-width non-ASCII, and emoji display widths accurately", () => {

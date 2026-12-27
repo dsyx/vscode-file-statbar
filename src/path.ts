@@ -1,4 +1,4 @@
-import { measureTextWidth, truncateText } from "./text.js";
+import { measureTextWidth, truncateText } from "./text.ts";
 
 const ELLIPSIS = "...";
 const ELLIPSIS_WIDTH = measureTextWidth(ELLIPSIS);
