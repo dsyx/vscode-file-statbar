@@ -16,24 +16,28 @@ export function activate(context: vscode.ExtensionContext): StatBar {
   const logger = vscode.window.createOutputChannel(EXTENSION.displayName, { log: true });
   const statBar = new StatBar(loadConfig());
   let latestGeneration = 0;
-  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   const refresh = (): void => {
     const generation = ++latestGeneration;
-    clearTimeout(debounceTimer);
+    clearTimeout(refreshTimer);
 
-    debounceTimer = setTimeout(async () => {
-      const uri = getActiveFileResourceUri();
-      const stats = uri ? await stat(uri, logger) : undefined;
-      if (generation === latestGeneration) {
-        statBar.update(stats);
+    refreshTimer = setTimeout(async () => {
+      try {
+        const uri = getActiveFileResourceUri();
+        const stats = uri ? await stat(uri, logger) : undefined;
+        if (generation === latestGeneration) {
+          statBar.update(stats);
+        }
+      } catch (err) {
+        logger.error(`refresh: ${String(err)}`);
       }
     }, DEBOUNCE_DELAY_MS);
   };
 
-  const debounceTimerDisposable = new vscode.Disposable(() => {
+  const refreshDisposable = new vscode.Disposable(() => {
     latestGeneration++;
-    clearTimeout(debounceTimer);
+    clearTimeout(refreshTimer);
   });
 
   const refreshIfActiveDocument = ({ uri }: { uri: vscode.Uri }): void => {
@@ -57,13 +61,14 @@ export function activate(context: vscode.ExtensionContext): StatBar {
   context.subscriptions.push(
     vscode.commands.registerCommand(COMMAND_REFRESH, refresh),
     vscode.workspace.onDidChangeConfiguration(updateConfigIfAffected),
+    vscode.workspace.onDidChangeWorkspaceFolders(refresh),
     vscode.workspace.onDidSaveTextDocument(refreshIfActiveDocument),
     vscode.workspace.onDidSaveNotebookDocument(refreshIfActiveDocument),
     vscode.window.tabGroups.onDidChangeTabs(refresh),
     vscode.window.tabGroups.onDidChangeTabGroups(refresh),
     vscode.window.onDidChangeActiveTextEditor(refresh),
     vscode.window.onDidChangeWindowState(refreshIfWindowFocused),
-    debounceTimerDisposable,
+    refreshDisposable,
     statBar,
     logger,
   );
@@ -92,9 +97,13 @@ function getActiveFileResourceUri(): vscode.Uri | undefined {
 
 function loadConfig(): Config {
   const config = vscode.workspace.getConfiguration(EXTENSION.name);
+  const template = config.get("template");
+  const position = config.get("position");
+  const priority = config.get("priority");
+
   return {
-    template: config.get("template", DEFAULT_CONFIG.template),
-    position: config.get("position", DEFAULT_CONFIG.position),
-    priority: config.get("priority", DEFAULT_CONFIG.priority),
+    template: typeof template === "string" ? template : DEFAULT_CONFIG.template,
+    position: position === "left" || position === "right" ? position : DEFAULT_CONFIG.position,
+    priority: typeof priority === "number" && Number.isFinite(priority) ? priority : DEFAULT_CONFIG.priority,
   };
 }

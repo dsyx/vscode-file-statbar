@@ -14,6 +14,11 @@ suite("Extension Test Suite", () => {
   let tempDir: string;
   let statBar: StatBar;
 
+  const closeAllEditors = async (description: string): Promise<void> => {
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    await waitFor(() => statBar.text === "" && statBar.tooltip === undefined, description);
+  };
+
   suiteSetup(async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "file-statbar-ext-"));
 
@@ -23,8 +28,7 @@ suite("Extension Test Suite", () => {
   });
 
   suiteTeardown(async () => {
-    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-    await waitFor(() => statBar.text === "" && statBar.tooltip === undefined, "status bar cleared on teardown");
+    await closeAllEditors("status bar cleared on teardown");
     await fs.rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
@@ -51,11 +55,7 @@ suite("Extension Test Suite", () => {
       await vscode.commands.executeCommand("file-statbar.refresh");
       await waitFor(() => statBar.text.includes("| 26 B |"), "status bar updated after manual refresh (26 B)");
     } finally {
-      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-      await waitFor(
-        () => statBar.text === "" && statBar.tooltip === undefined,
-        "status bar cleared after refresh test",
-      );
+      await closeAllEditors("status bar cleared after refresh test");
     }
   });
 
@@ -78,11 +78,7 @@ suite("Extension Test Suite", () => {
         `status bar updated for pixel.png (${pngBytes.length} B) in custom editor`,
       );
     } finally {
-      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-      await waitFor(
-        () => statBar.text === "" && statBar.tooltip === undefined,
-        "status bar cleared after custom editor test",
-      );
+      await closeAllEditors("status bar cleared after custom editor test");
     }
   });
 
@@ -116,11 +112,7 @@ suite("Extension Test Suite", () => {
       );
     } finally {
       // Close editors and let the status bar clear before unregistering the virtual FS providers.
-      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-      await waitFor(
-        () => statBar.text === "" && statBar.tooltip === undefined,
-        "status bar cleared after virtual FS test",
-      );
+      await closeAllEditors("status bar cleared after virtual FS test");
       roRegistration.dispose();
       rwRegistration.dispose();
     }
@@ -173,14 +165,9 @@ suite("Extension Test Suite", () => {
       await vscode.window.showTextDocument(doc);
       await waitFor(() => statBar.text.includes("| 13 B |"), "status bar restored for a.txt before closing editors");
 
-      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-      await waitFor(
-        () => statBar.text === "" && statBar.tooltip === undefined,
-        "status bar cleared after closing all editors",
-      );
+      await closeAllEditors("status bar cleared after closing all editors");
     } finally {
-      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-      await waitFor(() => statBar.text === "" && statBar.tooltip === undefined, "status bar cleared in test cleanup");
+      await closeAllEditors("status bar cleared in test cleanup");
     }
   });
 
@@ -203,6 +190,17 @@ suite("Extension Test Suite", () => {
       await config.update("priority", 0, vscode.ConfigurationTarget.Global);
       await waitFor(() => /^[0-7]{6} 6 B$/.test(statBar.text), "status bar updated for custom template");
 
+      await config.update("template", 123, vscode.ConfigurationTarget.Global);
+      await config.update("position", "center", vscode.ConfigurationTarget.Global);
+      await config.update("priority", "invalid", vscode.ConfigurationTarget.Global);
+      await waitFor(
+        () => statBar.text.startsWith("[ ") && statBar.text.includes("| 6 B |") && statBar.text.endsWith(" (M) ]"),
+        "status bar fell back to default template for invalid config types",
+      );
+
+      await config.update("template", "{size:bytes}", vscode.ConfigurationTarget.Global);
+      await waitFor(() => statBar.text === "6 B", "status bar updated after leaving invalid config");
+
       await config.update("template", undefined, vscode.ConfigurationTarget.Global);
       await config.update("position", undefined, vscode.ConfigurationTarget.Global);
       await config.update("priority", undefined, vscode.ConfigurationTarget.Global);
@@ -214,8 +212,7 @@ suite("Extension Test Suite", () => {
       await config.update("template", prevTemplate, vscode.ConfigurationTarget.Global);
       await config.update("position", prevPosition, vscode.ConfigurationTarget.Global);
       await config.update("priority", prevPriority, vscode.ConfigurationTarget.Global);
-      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-      await waitFor(() => statBar.text === "" && statBar.tooltip === undefined, "status bar cleared after config test");
+      await closeAllEditors("status bar cleared after config test");
     }
   });
 });
