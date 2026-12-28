@@ -106,5 +106,10 @@
       "onFail": "download"
     }
   },
-  "icon": "images/icon.png"
+  "icon": "images/icon.png",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  }
 }
