@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Add datetime-offset timestamp modifier
+- Redesign status bar tooltip layout
+- Support untrusted workspaces
+
+### Fixed
+
+- Normalize Windows drive letters to uppercase
+- Harden config loading and refresh handling
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
@@ -24,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prevent virtual mode bit loss on Windows and readonly filesystems
 - Correct macOS dev_t, Windows uid/gid, and local path separators
 
+[0.3.0]: https://github.com/dsyx/vscode-file-statbar/compare/v0.2.0..v0.3.0
 [0.2.0]: https://github.com/dsyx/vscode-file-statbar/compare/v0.1.0..v0.2.0
 [0.1.0]: https://github.com/dsyx/vscode-file-statbar/tree/v0.1.0
 
