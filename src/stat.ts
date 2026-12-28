@@ -3,21 +3,14 @@ import * as vscode from "vscode";
 import * as constants from "./constants.ts";
 import type { Stats } from "./types.ts";
 
+const IS_WINDOWS = process.platform === "win32";
 const WINDOWS_DRIVE_PATTERN = /^[a-z](?=:)/;
 
-export async function stat(
-  uri: vscode.Uri,
-  logger?: vscode.LogOutputChannel,
-  platform: NodeJS.Platform = process.platform,
-): Promise<Stats | undefined> {
-  return uri.scheme === "file" ? statLocal(uri, logger, platform) : statVirtual(uri, logger);
+export async function stat(uri: vscode.Uri, logger?: vscode.LogOutputChannel): Promise<Stats | undefined> {
+  return uri.scheme === "file" ? statLocal(uri, logger) : statVirtual(uri, logger);
 }
 
-async function statLocal(
-  uri: vscode.Uri,
-  logger: vscode.LogOutputChannel | undefined,
-  platform: NodeJS.Platform,
-): Promise<Stats | undefined> {
+async function statLocal(uri: vscode.Uri, logger?: vscode.LogOutputChannel): Promise<Stats | undefined> {
   const { fsPath } = uri;
 
   try {
@@ -33,14 +26,14 @@ async function statLocal(
     }
 
     return {
-      path: resolveLocalPath(uri, platform),
+      path: resolveLocalPath(uri),
       target,
       size: Number(stats.size),
       blocks: Number(stats.blocks),
       blksize: Number(stats.blksize),
       mode: Number(stats.mode),
-      uid: platform === "win32" ? undefined : Number(stats.uid),
-      gid: platform === "win32" ? undefined : Number(stats.gid),
+      uid: IS_WINDOWS ? undefined : Number(stats.uid),
+      gid: IS_WINDOWS ? undefined : Number(stats.gid),
       dev: stats.dev,
       ino: stats.ino,
       nlink: Number(stats.nlink),
@@ -55,7 +48,7 @@ async function statLocal(
   }
 }
 
-async function statVirtual(uri: vscode.Uri, logger: vscode.LogOutputChannel | undefined): Promise<Stats | undefined> {
+async function statVirtual(uri: vscode.Uri, logger?: vscode.LogOutputChannel): Promise<Stats | undefined> {
   try {
     const stats = await vscode.workspace.fs.stat(uri);
     // `workspace.fs.stat()` does not inject `FilePermission.Readonly` when a readonly provider omits `permissions`.
@@ -85,10 +78,10 @@ async function statVirtual(uri: vscode.Uri, logger: vscode.LogOutputChannel | un
   }
 }
 
-function resolveLocalPath(uri: vscode.Uri, platform: NodeJS.Platform): string {
+function resolveLocalPath(uri: vscode.Uri): string {
   if (vscode.workspace.getWorkspaceFolder(uri)) {
     const relativePath = vscode.workspace.asRelativePath(uri);
-    return platform === "win32" ? relativePath.replaceAll("/", "\\") : relativePath;
+    return IS_WINDOWS ? relativePath.replaceAll("/", "\\") : relativePath;
   }
-  return platform === "win32" ? uri.fsPath.replace(WINDOWS_DRIVE_PATTERN, (drive) => drive.toUpperCase()) : uri.fsPath;
+  return IS_WINDOWS ? uri.fsPath.replace(WINDOWS_DRIVE_PATTERN, (drive) => drive.toUpperCase()) : uri.fsPath;
 }

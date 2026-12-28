@@ -34,9 +34,9 @@ suite("Stat Test Suite", () => {
     await fs.rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
-  const expectedFsPath = (filePath: string, platform: NodeJS.Platform = process.platform): string => {
+  const expectedFsPath = (filePath: string): string => {
     const { fsPath } = vscode.Uri.file(filePath);
-    return platform === "win32" ? fsPath.replace(/^[a-z](?=:)/, (drive) => drive.toUpperCase()) : fsPath;
+    return process.platform === "win32" ? fsPath.replace(/^[a-z](?=:)/, (drive) => drive.toUpperCase()) : fsPath;
   };
 
   test("should get accurate stats for a regular file (file Uri)", async () => {
@@ -53,35 +53,23 @@ suite("Stat Test Suite", () => {
     assert.strictEqual(typeof res.ctime, "number");
     assert.ok((res.mtime ?? 0) > 0);
 
-    const winRes = await stat(vscode.Uri.file(testFilePath), undefined, "win32");
-    assert.ok(winRes !== undefined);
-    assert.strictEqual(winRes.path, expectedFsPath(testFilePath, "win32"));
     if (process.platform === "win32") {
-      assert.match(winRes.path, /^[A-Z]:\\/);
+      assert.match(res.path, /^[A-Z]:\\/);
+      assert.strictEqual(res.uid, undefined);
+      assert.strictEqual(res.gid, undefined);
+    } else {
+      assert.strictEqual(typeof res.uid, "number");
+      assert.strictEqual(typeof res.gid, "number");
     }
-    assert.strictEqual(winRes.uid, undefined);
-    assert.strictEqual(winRes.gid, undefined);
-
-    const posixRes = await stat(vscode.Uri.file(testFilePath), undefined, "linux");
-    assert.ok(posixRes !== undefined);
-    assert.strictEqual(posixRes.path, vscode.Uri.file(testFilePath).fsPath);
-    assert.strictEqual(typeof posixRes.uid, "number");
-    assert.strictEqual(typeof posixRes.gid, "number");
   });
 
-  test("should resolve relative path for files inside workspace across platforms", async () => {
+  test("should resolve relative path for files inside workspace", async () => {
     const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
     assert.ok(workspaceFolder !== undefined);
 
     const workspaceFileUri = vscode.Uri.joinPath(workspaceFolder.uri, "src", "stat.ts");
-    const winStat = await stat(workspaceFileUri, undefined, "win32");
-    assert.strictEqual(winStat?.path, "src\\stat.ts");
-
-    const linuxStat = await stat(workspaceFileUri, undefined, "linux");
-    assert.strictEqual(linuxStat?.path, "src/stat.ts");
-
-    const darwinStat = await stat(workspaceFileUri, undefined, "darwin");
-    assert.strictEqual(darwinStat?.path, "src/stat.ts");
+    const res = await stat(workspaceFileUri);
+    assert.strictEqual(res?.path, process.platform === "win32" ? "src\\stat.ts" : "src/stat.ts");
   });
 
   test("should get virtual file stats and handle zero timestamps gracefully", async () => {
