@@ -6,13 +6,22 @@ on:
       - "v*.*.*"
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
+  verify:
+    name: Verify
+    uses: ./.github/workflows/ci.yml
+    with:
+      os: '["windows-latest", "ubuntu-latest"]'
+
   release:
     name: Release Extension
+    needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
 
     steps:
       - name: Checkout
@@ -40,17 +49,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Cache VS Code test binary
-        uses: actions/cache@v6
-        with:
-          path: .vscode-test
-          key: vscode-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.vscode-test.json') }}
-
-      - name: Run tests
-        run: |
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          xvfb-run -a pnpm test
 
       - name: Package extension
         run: pnpm package
