@@ -86,7 +86,6 @@ suite("Stat Test Suite", () => {
 
   test("should get virtual file stats and handle zero timestamps gracefully", async () => {
     const scheme = "statbar-vfs";
-    // Omit per-entry `permissions` to verify readonly status is inferred from the provider option.
     const entries = new Map<string, vscode.FileStat>([
       [
         "/file.txt",
