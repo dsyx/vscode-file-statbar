@@ -60,6 +60,8 @@ suite("StatBar Test Suite", () => {
       assert.strictEqual(statBar.text, "[ -rw-r--r-- | 1178 B ]");
       const initialTooltip = currentTooltip();
       assert.ok(initialTooltip instanceof vscode.MarkdownString);
+      assert.ok(initialTooltip.value.startsWith("\n```text\n"));
+      assert.ok(initialTooltip.value.endsWith("\n```\n"));
       assert.ok(initialTooltip.value.includes(" path: sample.txt\n"));
 
       // Template-only update re-renders cached stats in place.

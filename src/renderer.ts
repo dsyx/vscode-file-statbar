@@ -1,4 +1,3 @@
-import * as vscode from "vscode";
 import { formatDevice } from "./dev.ts";
 import { formatMode } from "./mode.ts";
 import { formatPath } from "./path.ts";
@@ -14,6 +13,7 @@ const TEMPLATE_TOKEN_PATTERN = /\{\{|\}\}|\{([^{}]*)\}/g;
 const FIELD_PATTERN = /^([a-zA-Z]+)(?::(.+))?$/;
 
 const COLUMN_GAP = 2;
+const LABEL_SEPARATOR = ": ";
 const MAX_LINE_WIDTH = 80;
 
 export function renderTemplate(stats: Stats, template: string): string {
@@ -27,22 +27,21 @@ export function renderTemplate(stats: Stats, template: string): string {
   });
 }
 
-export function renderTooltip(stats: Stats, platform: NodeJS.Platform = process.platform): vscode.MarkdownString {
-  const pathEntries: readonly (readonly [label: string, value: string])[] =
-    stats.target !== undefined
-      ? [
-          ["path", stats.path],
-          ["target", stats.target],
-        ]
-      : [["path", stats.path]];
+export function renderTooltip(stats: Stats, platform: NodeJS.Platform = process.platform): string {
   const propertyRows = buildPropertyRows(stats, platform);
-  const firstLabelLength = Math.max(
-    ...pathEntries.map(([label]) => label.length),
+  const firstLabelWidth = Math.max(
+    "path".length,
+    stats.target !== undefined ? "target".length : 0,
     ...propertyRows.map(([first]) => first[0].length),
   );
-  const pathLines = pathEntries.map(([label, value]) => formatPathEntry(label, value, firstLabelLength));
-  const propertyLines = formatGrid(propertyRows, firstLabelLength);
-  return new vscode.MarkdownString().appendCodeblock([...pathLines, propertyLines].join("\n"), "text");
+  const maxPathWidth = MAX_LINE_WIDTH - firstLabelWidth - LABEL_SEPARATOR.length;
+
+  const pathRows: GridRow[] = [[["path", formatPath(stats.path, maxPathWidth)]]];
+  if (stats.target !== undefined) {
+    pathRows.push([["target", formatPath(stats.target, maxPathWidth)]]);
+  }
+
+  return formatGrid([...pathRows, ...propertyRows]).join("\n");
 }
 
 function formatTemplateField(stats: Stats, field: string, modifier?: string): string | undefined {
@@ -59,14 +58,6 @@ function formatTemplateField(stats: Stats, field: string, modifier?: string): st
     default:
       return undefined;
   }
-}
-
-function formatPathEntry(label: string, value: string, labelLength: number): string {
-  const prefix = `${label.padStart(labelLength, " ")}: `;
-  const availableWidth = MAX_LINE_WIDTH - prefix.length;
-  const indent = " ".repeat(prefix.length);
-  const formatted = formatPath(value, availableWidth, "wrap")?.join(`\n${indent}`) ?? "";
-  return `${prefix}${formatted}`;
 }
 
 function buildPropertyRows(stats: Stats, platform: NodeJS.Platform): readonly GridRow[] {
@@ -93,33 +84,31 @@ function buildPropertyRows(stats: Stats, platform: NodeJS.Platform): readonly Gr
   ];
 }
 
-function formatGrid(rows: readonly GridRow[], firstLabelLength: number): string {
-  const labelLengths = [firstLabelLength];
-  const valueLengths: number[] = [];
+function formatGrid(rows: readonly GridRow[]): string[] {
+  const labelWidths: number[] = [];
+  const valueWidths: number[] = [];
 
   for (const row of rows) {
     for (let col = 0; col < row.length; col++) {
       const [label, value] = row[col];
-      labelLengths[col] = Math.max(labelLengths[col] ?? 0, label.length);
+      labelWidths[col] = Math.max(labelWidths[col] ?? 0, label.length);
       if (col < row.length - 1) {
         const text = value ?? UNAVAILABLE_PLACEHOLDER;
-        valueLengths[col] = Math.max(valueLengths[col] ?? 0, text.length);
+        valueWidths[col] = Math.max(valueWidths[col] ?? 0, text.length);
       }
     }
   }
 
-  return rows
-    .map((row) =>
-      row
-        .map(([label, value], col) => {
-          const text = value ?? UNAVAILABLE_PLACEHOLDER;
-          const paddedLabel = label.padStart(labelLengths[col], " ");
-          const paddedValue = col < row.length - 1 ? text.padEnd(valueLengths[col] + COLUMN_GAP, " ") : text;
-          return `${paddedLabel}: ${paddedValue}`;
-        })
-        .join(""),
-    )
-    .join("\n");
+  return rows.map((row) =>
+    row
+      .map(([label, value], col) => {
+        const text = value ?? UNAVAILABLE_PLACEHOLDER;
+        const paddedLabel = label.padStart(labelWidths[col], " ");
+        const paddedValue = col < row.length - 1 ? text.padEnd(valueWidths[col] + COLUMN_GAP, " ") : text;
+        return `${paddedLabel}${LABEL_SEPARATOR}${paddedValue}`;
+      })
+      .join(""),
+  );
 }
 
 function ifDefined<T, R>(value: T | undefined, fn: (value: T) => R): R | undefined {

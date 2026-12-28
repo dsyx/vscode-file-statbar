@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import * as vscode from "vscode";
 import { renderTemplate, renderTooltip } from "../renderer.ts";
 import { measureTextWidth } from "../text.ts";
 import type { Stats } from "../types.ts";
@@ -81,7 +80,7 @@ suite("Renderer Test Suite", () => {
   });
 
   test("should render 8 aligned lines with column colon alignment and minimum gap of 2", () => {
-    const text = renderTooltipText(sampleDirStats, "linux");
+    const text = renderTooltip(sampleDirStats, "linux");
     const lines = text.split("\n");
 
     assert.strictEqual(lines.length, 8);
@@ -92,7 +91,6 @@ suite("Renderer Test Suite", () => {
       assert.strictEqual(line.indexOf(":"), 5);
     }
 
-    // Rows 1..3 (size, mode, dev) share columns 2 and 3.
     const col2ColonIndices = [1, 2, 3].map((rowIdx) => lines[rowIdx].indexOf(":", 6));
     assert.strictEqual(new Set(col2ColonIndices).size, 1);
 
@@ -116,7 +114,7 @@ suite("Renderer Test Suite", () => {
       size: 104_857_600,
       ino: 1_125_899_906_842_624n,
     };
-    const lines = renderTooltipText(largeStats, "linux").split("\n");
+    const lines = renderTooltip(largeStats, "linux").split("\n");
 
     assert.ok(lines[1].includes("size: 104857600 (100.00 MiB)  blocks: 0"));
     assert.ok(lines[3].includes("ino: 1125899906842624    nlink: 2"));
@@ -129,7 +127,7 @@ suite("Renderer Test Suite", () => {
       path: "src/link.ts",
       target: "src/target.ts",
     };
-    const winLines = renderTooltipText(winStats, "win32").split("\n");
+    const winLines = renderTooltip(winStats, "win32").split("\n");
     assert.strictEqual(winLines.length, 9);
     for (const line of winLines) {
       assert.strictEqual(line.indexOf(":"), 6);
@@ -139,7 +137,7 @@ suite("Renderer Test Suite", () => {
     assert.ok(winLines[4].startsWith("   dev: 0x2A3B4C"));
     assert.ok(!winLines[4].includes("("));
 
-    const darwinLines = renderTooltipText({ ...sampleDirStats, dev: 0x01000004n }, "darwin").split("\n");
+    const darwinLines = renderTooltip({ ...sampleDirStats, dev: 0x01000004n }, "darwin").split("\n");
     assert.ok(darwinLines[3].startsWith("  dev: 0x1000004 (1,4)"));
   });
 
@@ -150,7 +148,7 @@ suite("Renderer Test Suite", () => {
       mode: 0o100600,
       mtime: fixedMs,
     };
-    const lines = renderTooltipText(virtualStats, "linux").split("\n");
+    const lines = renderTooltip(virtualStats, "linux").split("\n");
 
     assert.strictEqual(lines.length, 8);
     assert.strictEqual(lines[0], " path: /virtual.txt");
@@ -163,43 +161,36 @@ suite("Renderer Test Suite", () => {
     assert.strictEqual(lines[7], "btime: -");
 
     assert.strictEqual(renderTemplate({ path: "/empty.txt" }, "{mode} {size:iec} {mtime}"), "- - -");
-    assert.ok(renderTooltipText({ path: "/empty.txt" }, "linux").includes(" size: -"));
+    assert.ok(renderTooltip({ path: "/empty.txt" }, "linux").includes(" size: -"));
   });
 
-  test("should wrap tooltip in text code block and indent wrapped file paths within 80 cols", () => {
-    // Call `renderTooltip` directly here to inspect the outer Markdown fence without stripping it.
-    const tooltip = renderTooltip(
+  test("should truncate long file paths on a single aligned line within 80 cols", () => {
+    const lines = renderTooltip(
       {
         ...sampleDirStats,
         path: "vsc-ext-test/macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg",
       },
       "linux",
-    );
-    assert.ok(tooltip instanceof vscode.MarkdownString);
-    assert.ok(tooltip.value.startsWith("\n```text\n"));
-    assert.ok(tooltip.value.endsWith("\n```\n"));
+    ).split("\n");
 
-    const inner = tooltip.value.slice("\n```text\n".length, -"\n```\n".length);
-    const lines = inner.split("\n");
-    assert.strictEqual(lines.length, 9);
-    assert.ok(!inner.includes("\t"));
-    assert.strictEqual(lines[0], " path: vsc-ext-test/");
-    assert.strictEqual(lines[1], "       macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg");
+    assert.strictEqual(lines.length, 8);
+    assert.strictEqual(lines[0].indexOf(":"), 5);
+    assert.ok(lines[0].startsWith(" path: vsc-ext-test/"));
+    assert.strictEqual(lines[0].split("...").length - 1, 1);
+    assert.ok(lines[0].endsWith(".jpg"));
+    assert.strictEqual(measureTextWidth(lines[0]), 80);
   });
 
-  test("should format inline, wrapped, and truncated symlink path and target rows with aligned continuations", () => {
+  test("should format inline and single-line truncated symlink path and target rows within 80 cols", () => {
     const renderPathSection = (path: string, target: string): string[] => {
-      const lines = renderTooltipText({ ...sampleDirStats, path, target }, "linux").split("\n");
+      const lines = renderTooltip({ ...sampleDirStats, path, target }, "linux").split("\n");
+      assert.strictEqual(lines.length, 9);
       for (const line of lines) {
-        if (!line.startsWith("        ")) {
-          assert.strictEqual(line.indexOf(":"), 6);
-        }
+        assert.strictEqual(line.indexOf(":"), 6);
       }
-      // Exclude the fixed 7 property rows below the path/target section.
-      return lines.slice(0, lines.length - 7);
+      return lines.slice(0, 2);
     };
 
-    // Medium path + target each stay on their own row aligned to colon index 6.
     assert.deepStrictEqual(
       renderPathSection(
         "packages/core/src/components/statusBarLink.ts",
@@ -211,66 +202,45 @@ suite("Renderer Test Suite", () => {
       ],
     );
 
-    // Display width boundary with 6-char label (`prefix` = 8 cols): 72 cols fits inline; 73 cols wraps under value start.
+    // With 6-char label (`target: ` = 8 cols), 72 cols fits inline and 73 cols truncates to 1 line.
     const target72 = `packages/target/${"a".repeat(48)}/file.ts`;
     assert.strictEqual(measureTextWidth(target72), 72);
     assert.deepStrictEqual(renderPathSection("bin/sh", target72), ["  path: bin/sh", `target: ${target72}`]);
 
     const target73 = `packages/target/${"a".repeat(49)}/file.ts`;
     assert.strictEqual(measureTextWidth(target73), 73);
-    assert.deepStrictEqual(renderPathSection("bin/sh", target73), [
-      "  path: bin/sh",
-      `target: packages/target/${"a".repeat(49)}/`,
-      "        file.ts",
-    ]);
+    const boundaryLines = renderPathSection("bin/sh", target73);
+    assert.strictEqual(boundaryLines[0], "  path: bin/sh");
+    assert.strictEqual(boundaryLines[1], `target: packages/.../${"a".repeat(49)}/file.ts`);
+    assert.ok(measureTextWidth(boundaryLines[1]) <= 80);
 
-    // Wide CJK symlink path and target each fit within 72 display cols on their own rows.
     const cjkLink = renderPathSection("中文目录/链接文件名称示例.txt", "中文目录/非常非常非常非常长的目标文件名称.txt");
     assert.deepStrictEqual(cjkLink, [
       "  path: 中文目录/链接文件名称示例.txt",
       "target: 中文目录/非常非常非常非常长的目标文件名称.txt",
     ]);
 
-    // Wrapped link path with a short target keeps target on its own single row.
-    assert.deepStrictEqual(
-      renderPathSection(
-        "vsc-ext-test/macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg",
-        "targets/wallpaper.jpg",
-      ),
-      [
-        "  path: vsc-ext-test/",
-        "        macos-colorful-abstract-background-4k-wallpaper-uhdpaper.com-104@0@h.jpg",
-        "target: targets/wallpaper.jpg",
-      ],
-    );
-
     const longTarget = renderPathSection(
       "bin/sh",
       `/usr/local/Cellar/very-long-package-name/${"nested/".repeat(15)}bin/bash`,
     );
-    assert.strictEqual(longTarget.length, 3);
     assert.strictEqual(longTarget[0], "  path: bin/sh");
     assert.ok(longTarget[1].startsWith("target: /usr/local/"));
     assert.ok(longTarget[1].includes("/.../"));
-    assert.ok(longTarget[1].endsWith("/bin/"));
+    assert.ok(longTarget[1].endsWith("/bin/bash"));
     assert.ok(measureTextWidth(longTarget[1]) <= 80);
-    assert.strictEqual(longTarget[2], "        bash");
-    assert.strictEqual(longTarget[2].indexOf("bash"), longTarget[1].indexOf("/usr/local/"));
 
     const longTargetBasename = renderPathSection("bin/sh", `dir/${"x".repeat(80)}.bin`);
-    assert.strictEqual(longTargetBasename.length, 3);
     assert.strictEqual(longTargetBasename[0], "  path: bin/sh");
-    assert.strictEqual(longTargetBasename[1], "target: dir/");
-    assert.ok(longTargetBasename[2].startsWith("        "));
-    assert.ok(longTargetBasename[2].includes("..."));
-    assert.ok(longTargetBasename[2].endsWith(".bin"));
-    assert.strictEqual(measureTextWidth(longTargetBasename[2]), 80);
+    assert.ok(longTargetBasename[1].startsWith("target: dir/"));
+    assert.strictEqual(longTargetBasename[1].split("...").length - 1, 1);
+    assert.ok(longTargetBasename[1].endsWith(".bin"));
+    assert.strictEqual(measureTextWidth(longTargetBasename[1]), 80);
 
     const flatLongTarget = renderPathSection("bin/sh", `${"x".repeat(80)}.bin`);
-    assert.strictEqual(flatLongTarget.length, 2);
     assert.strictEqual(flatLongTarget[0], "  path: bin/sh");
     assert.ok(flatLongTarget[1].startsWith("target: xxx"));
-    assert.ok(flatLongTarget[1].includes("..."));
+    assert.strictEqual(flatLongTarget[1].split("...").length - 1, 1);
     assert.ok(flatLongTarget[1].endsWith(".bin"));
     assert.strictEqual(measureTextWidth(flatLongTarget[1]), 80);
 
@@ -278,24 +248,13 @@ suite("Renderer Test Suite", () => {
       `packages/core/${"deep-source-dir/".repeat(6)}index.ts`,
       `packages/target/${"deep-target-dir/".repeat(6)}index.js`,
     );
-    assert.strictEqual(bothLong.length, 4);
     assert.ok(bothLong[0].startsWith("  path: packages/core/"));
     assert.ok(bothLong[0].includes("/.../"));
-    assert.ok(bothLong[0].endsWith("/"));
+    assert.ok(bothLong[0].endsWith("/index.ts"));
     assert.ok(measureTextWidth(bothLong[0]) <= 80);
-    assert.strictEqual(bothLong[1], "        index.ts");
-    assert.ok(bothLong[2].startsWith("target: packages/target/"));
-    assert.ok(bothLong[2].includes("/.../"));
-    assert.ok(bothLong[2].endsWith("/"));
-    assert.ok(measureTextWidth(bothLong[2]) <= 80);
-    assert.strictEqual(bothLong[3], "        index.js");
+    assert.ok(bothLong[1].startsWith("target: packages/target/"));
+    assert.ok(bothLong[1].includes("/.../"));
+    assert.ok(bothLong[1].endsWith("/index.js"));
+    assert.ok(measureTextWidth(bothLong[1]) <= 80);
   });
 });
-
-function renderTooltipText(stats: Stats, platform: NodeJS.Platform): string {
-  const tooltip = renderTooltip(stats, platform);
-  assert.ok(tooltip instanceof vscode.MarkdownString);
-  assert.ok(tooltip.value.startsWith("\n```text\n"));
-  assert.ok(tooltip.value.endsWith("\n```\n"));
-  return tooltip.value.slice("\n```text\n".length, -"\n```\n".length);
-}

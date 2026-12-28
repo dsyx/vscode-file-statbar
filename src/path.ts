@@ -1,7 +1,7 @@
-import { measureTextWidth, truncateText } from "./text.ts";
+import { measureTextWidth, truncateMiddle } from "./text.ts";
 
 const ELLIPSIS = "...";
-const ELLIPSIS_WIDTH = measureTextWidth(ELLIPSIS);
+const ELLIPSIS_WIDTH = ELLIPSIS.length;
 
 interface ParsedPath {
   readonly separator: string;
@@ -10,18 +10,12 @@ interface ParsedPath {
   readonly trailing: string;
 }
 
-export function formatPath(path: string, maxWidth: number, mode?: "single"): string | undefined;
-export function formatPath(path: string, maxWidth: number, mode: "wrap"): string[] | undefined;
-export function formatPath(
-  path: string,
-  maxWidth: number,
-  mode: "single" | "wrap" = "single",
-): string | string[] | undefined {
+export function formatPath(path: string, maxWidth: number): string | undefined {
   if (Number.isNaN(maxWidth) || maxWidth <= 0) {
     return undefined;
   }
   if (measureTextWidth(path) <= maxWidth) {
-    return mode === "wrap" ? [path] : path;
+    return path;
   }
   if (maxWidth < ELLIPSIS_WIDTH) {
     return undefined;
@@ -29,62 +23,20 @@ export function formatPath(
 
   const parsed = parsePath(path);
   if (!parsed || parsed.segments.length <= 1) {
-    const truncated = truncateText(path, maxWidth, "middle");
-    return truncated === undefined ? undefined : mode === "wrap" ? [truncated] : truncated;
+    return truncateMiddle(path, maxWidth);
   }
 
   const { separator, leading, segments, trailing } = parsed;
   const normalized = `${leading}${segments.join(separator)}${trailing}`;
   if (normalized !== path && measureTextWidth(normalized) <= maxWidth) {
-    return mode === "wrap" ? [normalized] : normalized;
+    return normalized;
   }
 
-  const leadingWidth = measureTextWidth(leading);
-  if (mode === "single") {
-    const trailingWidth = measureTextWidth(trailing);
-    const inner = truncateSegments(segments, separator, maxWidth - leadingWidth - trailingWidth);
-    return inner !== undefined ? `${leading}${inner}${trailing}` : truncateText(path, maxWidth, "middle");
-  }
-
-  const separatorWidth = measureTextWidth(separator);
-  const dirname = truncateSegments(segments.slice(0, -1), separator, maxWidth - leadingWidth - separatorWidth);
-  const basename = truncateText(`${segments[segments.length - 1]}${trailing}`, maxWidth, "middle");
-  if (dirname === undefined || basename === undefined) {
-    const truncated = truncateText(path, maxWidth, "middle");
-    return truncated !== undefined ? [truncated] : undefined;
-  }
-  return [`${leading}${dirname}${separator}`, basename];
-}
-
-function truncateSegments(segments: readonly string[], separator: string, maxWidth: number): string | undefined {
-  if (Number.isNaN(maxWidth) || maxWidth <= 0) {
-    return undefined;
-  }
-
-  const joined = segments.join(separator);
-  if (measureTextWidth(joined) <= maxWidth) {
-    return joined;
-  }
-
-  if (segments.length === 1) {
-    return truncateText(segments[0], maxWidth, "middle");
-  }
-
-  const separatorWidth = measureTextWidth(separator);
   const lastIndex = segments.length - 1;
   const widths = segments.map(measureTextWidth);
-
-  let usedWidth = ELLIPSIS_WIDTH + separatorWidth + widths[lastIndex];
+  let usedWidth = leading.length + ELLIPSIS_WIDTH + separator.length + widths[lastIndex] + trailing.length;
   if (usedWidth > maxWidth) {
-    const head = segments.slice(0, lastIndex).join(separator);
-    const tail = segments[lastIndex];
-    const headWidth = measureTextWidth(head);
-    const prefix = headWidth <= ELLIPSIS_WIDTH ? head : ELLIPSIS;
-    const remainingWidth = maxWidth - Math.min(headWidth, ELLIPSIS_WIDTH) - separatorWidth;
-    const truncatedTail = truncateText(tail, remainingWidth, "middle");
-    return truncatedTail !== undefined && truncatedTail !== ELLIPSIS
-      ? `${prefix}${separator}${truncatedTail}`
-      : truncateText(joined, maxWidth, "middle");
+    return truncateMiddle(normalized, maxWidth);
   }
 
   let headCount = 0;
@@ -96,7 +48,7 @@ function truncateSegments(segments: readonly string[], separator: string, maxWid
   while (headCount + tailCount < lastIndex && (!headBlocked || !tailBlocked)) {
     const takeHead = preferHead ? !headBlocked : tailBlocked;
     const index = takeHead ? headCount : lastIndex - tailCount;
-    const addedWidth = separatorWidth + widths[index];
+    const addedWidth = separator.length + widths[index];
 
     if (usedWidth + addedWidth <= maxWidth) {
       usedWidth += addedWidth;
@@ -114,7 +66,8 @@ function truncateSegments(segments: readonly string[], separator: string, maxWid
     preferHead = !preferHead;
   }
 
-  return [...segments.slice(0, headCount), ELLIPSIS, ...segments.slice(-tailCount)].join(separator);
+  const shortened = [...segments.slice(0, headCount), ELLIPSIS, ...segments.slice(-tailCount)].join(separator);
+  return `${leading}${shortened}${trailing}`;
 }
 
 function parsePath(path: string): ParsedPath | undefined {

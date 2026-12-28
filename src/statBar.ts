@@ -45,7 +45,7 @@ export class StatBar implements vscode.Disposable {
     }
 
     this.#item.text = renderTemplate(stats, this.#config.template);
-    this.#item.tooltip = renderTooltip(stats);
+    this.#item.tooltip = new vscode.MarkdownString().appendCodeblock(renderTooltip(stats), "text");
     this.#item.show();
   }
 
